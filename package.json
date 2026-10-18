@@ -16,9 +16,10 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --project core --coverage",
     "test:e2e": "playwright test",
     "check:boundaries": "depcruise src --config .dependency-cruiser.cjs",
-    "ci": "npm run format:check && npm run lint && npm run typecheck && npm run check:boundaries && npm test && npm run build"
+    "ci": "npm run format:check && npm run lint && npm run typecheck && npm run check:boundaries && npm run test:coverage && npm test && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.0",

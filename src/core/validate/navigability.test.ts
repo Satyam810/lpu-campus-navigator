@@ -8,7 +8,7 @@ function mutate(change: (pack: CampusPack) => void): CampusPack {
   change(pack);
   return pack;
 }
-const verify = (r: { verificationStatus: string; verifiedAt?: string }) =>
+const verify = (r: { verificationStatus: string; verifiedAt?: string | undefined }) =>
   Object.assign(r, { verificationStatus: 'field_verified', verifiedAt: '2026-09-01T00:00:00Z' });
 const unverify = (r: { verificationStatus: string }) =>
   Object.assign(r, { verificationStatus: 'unverified' });

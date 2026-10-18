@@ -31,6 +31,8 @@ jobs:
       - run: npm run typecheck
       - name: Core is UI-free
         run: npm run check:boundaries
+      - name: Core unit tests with coverage gate (90%)
+        run: npm run test:coverage
       - run: npm test
       - run: npm run build
 

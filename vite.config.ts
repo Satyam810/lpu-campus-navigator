@@ -8,6 +8,14 @@ export default defineConfig({
     sourcemap: 'hidden', // generated for error tracking, not linked from the served JS
   },
   test: {
+    coverage: {
+      provider: 'v8',
+      // Spec §15.1: at least 90% coverage of core/.
+      include: ['src/core/**/*.ts'],
+      exclude: ['src/core/**/*.test.ts', 'src/core/**/*.d.ts'],
+      reporter: ['text', 'json-summary', 'html'],
+      thresholds: { lines: 90, statements: 90, functions: 90, branches: 90 },
+    },
     projects: [
       {
         // core/ must run without a browser: plain Node, no DOM globals.

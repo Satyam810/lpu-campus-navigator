@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client';
 import './ui/base.css';
 import { i18n } from './i18n';
 import { App } from './app/App';
+import { installChunkRecovery } from './app/chunk-recovery';
 
+installChunkRecovery();
 document.documentElement.lang = i18n.language;
 
 const root = document.getElementById('root');

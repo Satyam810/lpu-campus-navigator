@@ -125,7 +125,7 @@ describe('loadCampusPack: happy paths', () => {
     const { deps, requested } = setup(serve(publish(packVersion(1))), cached(packVersion(1)));
     const result = await loadCampusPack(deps);
     expect(result).toMatchObject({ status: 'ready', source: 'cache' });
-    expect(result.status === 'ready' && result.problem).toBeUndefined();
+    expect(result).not.toHaveProperty('problem');
     expect(requested).toEqual(['/packs/pack-manifest.json']);
   });
 

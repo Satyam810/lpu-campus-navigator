@@ -1,0 +1,4 @@
+# Cloudflare Pages rewrites: serve the app (index.html, status 200) for client-side routes.
+# Must list every pattern in src/app/routes.ts (tests/unit/redirects.test.ts checks this).
+# Never add a catch-all (/*): missing files under /packs, /tiles and /assets must stay real 404s.
+/q/* /index.html 200
