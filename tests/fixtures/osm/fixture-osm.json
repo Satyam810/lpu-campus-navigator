@@ -11,23 +11,50 @@
     { "type": "node", "id": 8, "lat": 0.0065, "lon": 0.005 },
     { "type": "node", "id": 9, "lat": 0.0065, "lon": 0.004 },
     { "type": "node", "id": 10, "lat": 0.006, "lon": 0.0045, "tags": { "entrance": "main" } },
-    { "type": "node", "id": 11, "lat": 0.003, "lon": 0.0051, "tags": { "amenity": "cafe", "name": "Fixture OSM Cafe" } },
-    { "type": "node", "id": 12, "lat": 0.0062, "lon": 0.0042, "tags": { "amenity": "toilets", "name": "Fixture OSM Toilets" } },
+    {
+      "type": "node",
+      "id": 11,
+      "lat": 0.003,
+      "lon": 0.0051,
+      "tags": { "amenity": "cafe", "name": "Fixture OSM Cafe" }
+    },
+    {
+      "type": "node",
+      "id": 12,
+      "lat": 0.0062,
+      "lon": 0.0042,
+      "tags": { "amenity": "toilets", "name": "Fixture OSM Toilets" }
+    },
     { "type": "node", "id": 13, "lat": 0.001, "lon": 0.009 },
     { "type": "node", "id": 16, "lat": 0.0010045, "lon": 0.003 },
     { "type": "node", "id": 17, "lat": 0.0015, "lon": 0.003 },
     { "type": "node", "id": 18, "lat": 0.0095, "lon": 0.0095, "tags": { "amenity": "bench" } },
     { "type": "way", "id": 100, "nodes": [1, 2, 3], "tags": { "highway": "footway" } },
-    { "type": "way", "id": 101, "nodes": [3, 4], "tags": { "highway": "footway", "covered": "yes" } },
+    {
+      "type": "way",
+      "id": 101,
+      "nodes": [3, 4],
+      "tags": { "highway": "footway", "covered": "yes" }
+    },
     { "type": "way", "id": 102, "nodes": [4, 5], "tags": { "highway": "steps" } },
     { "type": "way", "id": 103, "nodes": [5, 10], "tags": { "highway": "path" } },
     {
       "type": "way",
       "id": 104,
       "nodes": [6, 10, 7, 8, 9, 6],
-      "tags": { "building": "university", "name": "Fixture OSM Block", "ref": "9", "building:levels": "3" }
+      "tags": {
+        "building": "university",
+        "name": "Fixture OSM Block",
+        "ref": "9",
+        "building:levels": "3"
+      }
     },
-    { "type": "way", "id": 105, "nodes": [3, 13], "tags": { "highway": "service", "access": "private" } },
+    {
+      "type": "way",
+      "id": 105,
+      "nodes": [3, 13],
+      "tags": { "highway": "service", "access": "private" }
+    },
     { "type": "way", "id": 106, "nodes": [16, 17], "tags": { "highway": "footway" } },
     { "type": "way", "id": 107, "nodes": [13, 18], "tags": { "highway": "footway", "foot": "no" } }
   ]
