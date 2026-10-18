@@ -54,8 +54,9 @@ async function createUser(role: string): Promise<string> {
     },
     body: JSON.stringify({ email, password, email_confirm: true }),
   });
-  expect(created.ok, `creating ${role} user failed: ${created.status} ${await created.text()}`);
-  const { id } = (await created.json()) as { id: string };
+  const createdBody = await created.text(); // read once: a body can only be read one time
+  expect(created.ok, `creating ${role} user failed: ${created.status} ${createdBody}`);
+  const { id } = JSON.parse(createdBody) as { id: string };
   await db.query('update public.profiles set role = $2 where user_id = $1', [id, role]);
   const signIn = await fetch(`${API}/auth/v1/token?grant_type=password`, {
     method: 'POST',
