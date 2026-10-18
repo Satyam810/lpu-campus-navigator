@@ -24,3 +24,16 @@
 - 2026-10-18: **Deploy: Cloudflare Pages Git integration** (preview URL per branch) instead of a token-based GitHub Action. Reason: no deploy secrets in GitHub; less for Satyam to set up.
 - 2026-10-18: **CI runner pinned to ubuntu-24.04** (not ubuntu-latest, which moves to Ubuntu 26 on 2026-10-19). Reason: Playwright's browser dependencies often lag a new Ubuntu release; revisit once Playwright supports 26.
 - 2026-10-18: **M1 live check findings.** (1) Cloudflare Pages serves `index.html` with status 200 for any unknown path (SPA fallback). Good for `/q/:code`, but a missing `/packs/pack-manifest.json` also returns HTML with 200, so the M2 pack loader must treat non-JSON or invalid responses as "unavailable", never trust the status code alone. (2) Cloudflare adds Network Error Logging headers (`Report-To`/`NEL`, failures only, `success_fraction: 0`): when a page load fails, the browser may send Cloudflare a report with the page URL and network details. It never contains GPS coordinates, and our routes don't put coordinates in URLs (R1), but it is a third party, so the privacy page will mention it. It can't be turned off on `*.pages.dev`; turn NEL off if we move to a custom domain.
+
+## M2 (campus data core)
+
+- 2026-10-18: **Pack format uses camelCase field names** (database stays snake_case; publish maps between them). Reason: idiomatic TypeScript, one mapping point in `publish-pack`.
+- 2026-10-18: **Pack objects are strict** (unknown fields rejected) and the pack **never contains `verifiedBy`**. Reason: volunteer identities stay private; any format change forces a schema version bump.
+- 2026-10-18: **Manifest `sha256` is over the uncompressed JSON.** Reason: the host may decompress in transit (`Content-Encoding: gzip`); the check must work either way.
+- 2026-10-18: **Rollback is followed:** the loader always follows the manifest, even to an older version (never "newest wins").
+- 2026-10-18: **Pack loader platform pieces are injected** (fetch, IndexedDB store, SHA-256, gunzip), so `core/` stays UI-free and the same loader is testable in Node. Browser adapters arrive with the app (M5).
+- 2026-10-18: **India time via fixed UTC+05:30**, not `Intl`/device local time (India has no DST since 1945). Tests run under 5 device timezones; a mutation check proved weekend cases were needed to catch a wrong-weekday bug.
+- 2026-10-18: **Gates are entrances with `kind: gate`, `buildingId: null`, and `isMainGate`** marking the gates used by the ground-truth rule.
+- 2026-10-18: **Ground-truth rule, strict reading:** fully navigable needs the destination record, a public entrance, the main gates, and a route from EVERY main gate to that same entrance over verified public walkways (one-way respected). Places inside a building also need the building to be fully navigable. Stricter is safer: never over-claim.
+- 2026-10-18: **Edges shorter than the straight line between their nodes are a validation error** (not in the spec). Reason: A* (M3) relies on straight-line distance never overestimating; such an edge would silently give wrong routes.
+- 2026-10-18: **Validation reachability ignores time and verification** (only public access counts). Time-based closures are a routing concern (M3); verification is the navigability badge, not a publish blocker.
