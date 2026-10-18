@@ -133,9 +133,9 @@ describe('publishPack', () => {
     await t.db.query(`delete from public.entrances where building_id = 'b-south'`); // building without entrance
     const result = await publishPack(deps(), { actor: publisher.id });
     expect(result.ok).toBe(false);
-    expect(result.ok === false && result.errors.map((e) => e.code)).toContain(
-      'building_without_entrance',
-    );
+    expect(result).toMatchObject({ ok: false, reason: 'invalid' });
+    const codes = !result.ok && result.reason === 'invalid' ? result.errors.map((e) => e.code) : [];
+    expect(codes).toContain('building_without_entrance');
     expect(storage.files).toEqual(before);
     expect(await versions()).toEqual([{ version: 1, status: 'live' }]);
   });
