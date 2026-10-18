@@ -57,3 +57,9 @@
 - 2026-10-19: **Everyday category words** ("toilet" → washroom, "canteen" → food) live in code as general language; which places belong to a category always comes from the pack, and campus-specific words (nicknames, Hinglish) belong in the pack's search dictionary.
 - 2026-10-19: **Search results carry structured `endsAt` data, not sentences.** The UI (M5) turns it into translated text ("Directions to Block 34 main entrance. Room 201 is on floor 2, follow signs inside."), keeping all strings in i18n.
 - 2026-10-19: **MiniSearch 7** (MIT) is the search index, as named in the spec. It is pure TypeScript with no UI dependencies, so it is allowed in `core/`.
+
+## Before M4
+
+- 2026-10-19: **Secret scanning in CI:** gitleaks 8.30.1 (pinned, checksum-verified download, no third-party Action) scans the whole git history on every push, with extra rules for Supabase secret keys (`sb_secret_…`) and Postgres URLs containing passwords. Each run first plants a fake key in a throwaway repo and fails if the scanner misses it. A unit test checks that `.env*` files (except `.env.example`), backups and Supabase temp files are git-ignored, that no `.env` file is tracked, and that `.env.example` has names only.
+- 2026-10-19: **Key handling rule:** only public values (project URL, publishable key) ever go in `.env.local` or Cloudflare settings. The Supabase secret (service-role) key is never stored anywhere by Satyam: Edge Functions receive it automatically from Supabase. CI secrets (access token, database password) live only in GitHub Environment secrets. Nobody pastes keys into chat.
+- 2026-10-19: **Process fix (after a second push with failing checks):** every multi-line shell command now starts with `set -e`, so a failing check stops the commit and push. Both incidents were caught by CI before anything was deployed incorrectly.

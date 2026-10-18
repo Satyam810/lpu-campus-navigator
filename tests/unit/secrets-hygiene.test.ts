@@ -13,12 +13,16 @@ const isIgnored = (path: string) => {
 };
 
 describe('secrets never reach git (plan non-negotiable 2)', () => {
-  it.each(['.env', '.env.local', '.env.production', '.env.staging', 'supabase/.env', 'backups/db.sql.age'])(
-    '%s is git-ignored',
-    (path) => {
-      expect(isIgnored(path)).toBe(true);
-    },
-  );
+  it.each([
+    '.env',
+    '.env.local',
+    '.env.production',
+    '.env.staging',
+    'supabase/.env',
+    'backups/db.sql.age',
+  ])('%s is git-ignored', (path) => {
+    expect(isIgnored(path)).toBe(true);
+  });
 
   it('.env.example is NOT ignored (it documents names, never values)', () => {
     expect(isIgnored('.env.example')).toBe(false);
@@ -26,7 +30,9 @@ describe('secrets never reach git (plan non-negotiable 2)', () => {
 
   it('no .env file is tracked', () => {
     const tracked = git('ls-files').split('\n');
-    expect(tracked.filter((f) => /(^|\/)\.env(\.|$)/.test(f) && !f.endsWith('.env.example'))).toEqual([]);
+    expect(
+      tracked.filter((f) => /(^|\/)\.env(\.|$)/.test(f) && !f.endsWith('.env.example')),
+    ).toEqual([]);
   });
 
   it('.env.example lists variable names with empty values only', () => {
