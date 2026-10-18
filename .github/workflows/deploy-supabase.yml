@@ -72,7 +72,9 @@ jobs:
       # The pooler address (Connection Pooling: read) plus the database password is enough.
       - name: Find the database address (pooler, session mode)
         run: |
-          RESP=$(curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN"             "https://api.supabase.com/v1/projects/$PROJECT_REF/config/database/pooler")
+          CODE=$(curl -s -o "$RUNNER_TEMP/pooler.json" -w '%{http_code}' -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/config/database/pooler")
+          if [ "$CODE" != "200" ]; then echo "::error::Supabase answered $CODE: $(head -c 300 "$RUNNER_TEMP/pooler.json")"; exit 1; fi
+          RESP=$(cat "$RUNNER_TEMP/pooler.json")
           HOST=$(echo "$RESP" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host')
           DBUSER=$(echo "$RESP" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user')
           DBNAME=$(echo "$RESP" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_name')
