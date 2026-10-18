@@ -54,8 +54,10 @@ Beyond these, improve on the spec where you see a better way. If you deviate fro
 
 ## Milestones and "done when"
 
-**M1 — Foundation**
+**M1 — Foundation** ✅ **Done 2026-10-18**
 Done when: app builds and deploys to a preview URL; CI runs lint, type-check, tests, build and a mobile E2E smoke test; the core-is-UI-free rule is enforced automatically.
+> **Verified:** live at https://lpu-campus-navigator.pages.dev (Cloudflare Pages, auto-deploys from `main`). GitHub CI green on both jobs (audit, format, lint, types, core boundaries, 20 unit tests, build; Playwright on Pixel 7). The same 5 smoke tests plus 2 header tests passed **against the live site**: page loads without errors, trust disclaimer shown, no requests to any other origin, no axe violations, no sideways scroll, security headers (`no-referrer`, `nosniff`, `DENY`, geolocation self-only) and immutable asset caching. The UI-free rule was proven to fail the build when a core file imports React. Not testable yet: manifest/pack/tile cache headers on real files (none published until M4; the rules exist and are unit-tested).
+
 
 **M2 — Campus data core**
 Pack format, loading with versioning/caching/fallback, opening hours (Asia/Kolkata, exceptions, closures, reliability), validation, navigability.
@@ -65,6 +67,7 @@ Done when: tests cover every rule in spec §6–§7 and §12 "pack compatibility
 Done when: routes go to the best usable entrance, respect access and reliable closures, explain failures (all closed / no public entrance / unreachable / off campus), and meet < 20 ms on a ~5,000-node graph. Search handles block and room numbers (format configurable, as data), typos, aliases, messy input (empty, spaces, Devanagari, emoji, very long) without errors, and says where navigation ends (spec §9).
 
 **M4 — Backend**
+Prerequisite (Satyam): turn on two-factor login on Cloudflare, and create the Supabase staging project with 2FA.
 Schema, RLS, roles, volunteer verification rules (two agreeing confirmations → verified; conflict → disputed), anonymous search stats, non-destructive OSM import, atomic publish and rollback.
 Also: health check (scheduled manifest + pack check) and nightly backup with a tested restore (moved here from M7, 2026-10-18).
 Done when: automated policy tests prove who can and can't do what; import never overwrites manual fixes or verified rows; a publish with validation errors changes nothing; manifest uploads use `no-cache` and pack uploads are immutable.

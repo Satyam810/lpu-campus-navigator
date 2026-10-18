@@ -1,5 +1,7 @@
 # Account setup 1: GitHub and Cloudflare Pages (needed to finish M1)
 
+**Status (2026-10-18): done.** Repo: https://github.com/Satyam810/lpu-campus-navigator (private). Live: https://lpu-campus-navigator.pages.dev. Still open: turn on two-factor login on Cloudflare **before M4**.
+
 Goal: every push runs the automatic checks (CI) on GitHub, and every branch gets
 its own preview website on Cloudflare. About 15 minutes. Free plans are enough.
 You never need to give Claude a password or token.

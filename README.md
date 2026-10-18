@@ -3,6 +3,8 @@
 Campus navigation web app (PWA) for Lovely Professional University, Phagwara.
 Independent student project, not an official LPU service.
 
+**Live preview:** https://lpu-campus-navigator.pages.dev (auto-deploys from `main`; other branches get their own preview URL)
+
 - Spec: `docs/superpowers/specs/2026-10-18-lpu-campus-navigator-design.md`
 - Plan: `docs/superpowers/plans/2026-10-18-lpu-navigator-r1.md`
 - Decisions: `docs/decisions.md`
@@ -16,6 +18,12 @@ npm install
 npm run dev          # local dev server at http://localhost:5173
 npm run ci           # everything CI checks except E2E
 npm run test:e2e     # mobile E2E smoke (first time: npx playwright install chromium)
+```
+
+Check the live site with the same tests (plus Cloudflare header checks):
+
+```bash
+E2E_BASE_URL=https://lpu-campus-navigator.pages.dev npx playwright test
 ```
 
 ## Layout
