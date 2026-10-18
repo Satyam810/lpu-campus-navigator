@@ -27,7 +27,10 @@ export interface TestDb {
   createUser(role: Role, email?: string): Promise<TestUser>;
 }
 
-export async function createTestDb(): Promise<TestDb> {
+/** Migrated database image, built once per test file and copied for each test. */
+let template: Promise<Blob> | undefined;
+
+async function migratedTemplate(): Promise<Blob> {
   const db = await PGlite.create({ extensions: { postgis } });
   await db.exec(readFileSync(join('tests', 'db', 'supabase-shim.sql'), 'utf8'));
   for (const file of readdirSync(MIGRATIONS)
@@ -39,6 +42,14 @@ export async function createTestDb(): Promise<TestDb> {
       throw new Error(`Migration ${file} failed: ${(error as Error).message}`);
     }
   }
+  const image = await db.dumpDataDir('none');
+  await db.close();
+  return image;
+}
+
+export async function createTestDb(): Promise<TestDb> {
+  template ??= migratedTemplate();
+  const db = await PGlite.create({ extensions: { postgis }, loadDataDir: await template });
 
   async function as<T>(
     role: string,
