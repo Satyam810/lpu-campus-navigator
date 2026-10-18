@@ -43,7 +43,8 @@ function expect(condition: unknown, message: string): asserts condition {
 
 async function createUser(role: string): Promise<string> {
   const email = `${role}-${randomUUID()}@example.test`;
-  const password = randomUUID();
+  // Meets the auth password rule (lower + upper case + digits, 12+ characters).
+  const password = `Lpu-${randomUUID()}-X9`;
   const created = await fetch(`${API}/auth/v1/admin/users`, {
     method: 'POST',
     headers: {
