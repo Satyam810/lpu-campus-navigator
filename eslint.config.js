@@ -47,4 +47,9 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // In tests, a wrong `!` assumption fails the test loudly, which is what we want.
+    files: ['**/*.test.{ts,tsx}', 'tests/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
 );
