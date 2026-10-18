@@ -39,7 +39,7 @@ async function migratedTemplate(): Promise<Blob> {
     try {
       await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
     } catch (error) {
-      throw new Error(`Migration ${file} failed: ${(error as Error).message}`);
+      throw new Error(`Migration ${file} failed: ${(error as Error).message}`, { cause: error });
     }
   }
   const image = await db.dumpDataDir('none');
