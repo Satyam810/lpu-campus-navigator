@@ -2,14 +2,17 @@
  * SYNTHETIC TEST DATA, NOT LPU: a tiny campus near 0°N 0°E for database tests.
  * Zone "Fixture North" covers latitude 0.005–0.01; everything else is outside it.
  */
-import type { PGlite } from '@electric-sql/pglite';
+/** Anything with a query method: PGlite in tests, postgres.js against a real Supabase. */
+interface Db {
+  query(text: string, params?: unknown[]): Promise<unknown>;
+}
 
 export const pt = (lng: number, lat: number) => `SRID=4326;POINT(${lng} ${lat})`;
 export const square = (lng: number, lat: number, h = 0.0005) =>
   `SRID=4326;POLYGON((${lng - h} ${lat - h},${lng + h} ${lat - h},${lng + h} ${lat + h},${lng - h} ${lat + h},${lng - h} ${lat - h}))`;
 
 /** Inserts the fixture as the database owner (bypasses security, like a migration would). */
-export async function seedFixture(db: PGlite) {
+export async function seedFixture(db: Db) {
   await db.query(
     `insert into public.campus_settings (name, bounds, main_gate_ids)
      values ('Fixture Campus (synthetic test data)', 'SRID=4326;POLYGON((0 0,0.01 0,0.01 0.01,0 0.01,0 0))', '{en-gate}')`,
@@ -47,7 +50,7 @@ export async function seedFixture(db: PGlite) {
     ('z-north', 'Fixture North', 'SRID=4326;POLYGON((0 0.005,0.01 0.005,0.01 0.01,0 0.01,0 0.005))')`);
 }
 
-export async function assignZone(db: PGlite, userId: string, zoneId = 'z-north') {
+export async function assignZone(db: Db, userId: string, zoneId = 'z-north') {
   await db.query('insert into public.zone_assignments (zone_id, user_id) values ($1, $2)', [
     zoneId,
     userId,

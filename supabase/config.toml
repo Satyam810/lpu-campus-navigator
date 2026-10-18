@@ -413,3 +413,11 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Our Edge Functions. record-stats accepts anonymous counters (no sign-in);
+# publish-pack requires a signed-in user and checks the publisher role itself.
+[functions.record-stats]
+verify_jwt = false
+
+[functions.publish-pack]
+verify_jwt = true

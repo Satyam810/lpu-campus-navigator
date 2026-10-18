@@ -19,3 +19,6 @@ supabase/.env
 
 # Raw OpenStreetMap downloads (large; re-fetchable)
 data/osm/
+
+# Generated Edge Function bundle (npm run build:functions)
+supabase/functions/_shared/server.bundle.js
