@@ -22,3 +22,4 @@
 - 2026-10-18: **Design direction "campus wayfinding signage":** signage-navy `#1B2A4A`, sarson-yellow route `#F4C20D` (route line only), campus ground `#E4EAE6`, position blue `#2B6CB0`, verified green `#1F7A4D`. Certainty is encoded as line style everywhere: solid = verified, dashed = approximate/unverified.
 - 2026-10-18: **Single npm package**, `src/core` kept UI-free by a `dependency-cruiser` rule in CI plus core tests running in plain Node (no DOM). How the server reuses `core/validate` is decided in M4.
 - 2026-10-18: **Deploy: Cloudflare Pages Git integration** (preview URL per branch) instead of a token-based GitHub Action. Reason: no deploy secrets in GitHub; less for Satyam to set up.
+- 2026-10-18: **CI runner pinned to ubuntu-24.04** (not ubuntu-latest, which moves to Ubuntu 26 on 2026-10-19). Reason: Playwright's browser dependencies often lag a new Ubuntu release; revisit once Playwright supports 26.
