@@ -26,6 +26,16 @@ export default defineConfig({
         },
       },
       {
+        // Database migrations and security policies, in PGlite (real Postgres in Node).
+        test: {
+          name: 'db',
+          environment: 'node',
+          include: ['tests/db/**/*.test.ts'],
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+      {
         extends: true,
         test: {
           name: 'ui',
