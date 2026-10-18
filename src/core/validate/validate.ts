@@ -11,6 +11,7 @@
 import { distanceM, type LngLat } from '../geo/distance';
 import { connectedComponents, reachableFrom } from '../graph/graph';
 import { STALE_AFTER_DAYS } from '../hours/hours';
+import { matchRoomNumber, parseRoomTemplate } from '../pack/room-format';
 import { campusPackSchema, type CampusPack } from '../pack/schema';
 import { adjacencyOf, destinationsOf, mainGates } from './network';
 
@@ -35,6 +36,7 @@ export type ErrorCode =
   | 'invalid_footprint'
   | 'building_without_entrance'
   | 'no_main_gate'
+  | 'main_gate_not_a_gate'
   | 'main_gate_not_public'
   | 'disconnected_walkways'
   | 'unreachable_destination'
@@ -367,11 +369,26 @@ function checkEntrancesAndGates(pack: CampusPack, error: ErrorFn, warn: WarnFn) 
       );
     }
   }
-  const gates = mainGates(pack);
-  if (gates.length === 0) error('no_main_gate', 'At least one entrance must be a main gate.');
-  for (const g of gates) {
-    if (g.access !== 'public')
-      error('main_gate_not_public', `Main gate "${g.id}" must be public.`, 'entrance', g.id);
+  if (pack.mainGates.length === 0)
+    error('no_main_gate', 'List at least one main gate in mainGates.');
+  const seen = new Set<string>();
+  const entrances = new Map(pack.entrances.map((e) => [e.id, e]));
+  for (const id of pack.mainGates) {
+    if (seen.has(id)) error('duplicate_id', `Main gate "${id}" is listed twice.`, 'entrance', id);
+    seen.add(id);
+    const gate = entrances.get(id);
+    if (!gate) {
+      error('unknown_reference', `Main gate "${id}" is not an entrance.`, 'entrance', id);
+    } else if (gate.kind !== 'gate') {
+      error(
+        'main_gate_not_a_gate',
+        `Main gate "${id}" must be an entrance of kind "gate".`,
+        'entrance',
+        id,
+      );
+    } else if (gate.access !== 'public') {
+      error('main_gate_not_public', `Main gate "${id}" must be public.`, 'entrance', id);
+    }
   }
 }
 
@@ -463,19 +480,10 @@ function checkSchedules(pack: CampusPack, error: ErrorFn, warn: WarnFn, now: Dat
 
 function checkRoomFormats(pack: CampusPack, error: ErrorFn) {
   for (const f of pack.roomFormats) {
-    let regex: RegExp;
-    try {
-      regex = new RegExp(f.pattern);
-    } catch {
-      error(
-        'invalid_room_format',
-        `Room format "${f.id}" is not a valid pattern.`,
-        'room_format',
-        f.id,
-      );
-      continue;
-    }
-    if (!regex.test(f.example)) {
+    const parsed = parseRoomTemplate(f.template);
+    if (!parsed.ok) {
+      error('invalid_room_format', `Room format "${f.id}": ${parsed.error}`, 'room_format', f.id);
+    } else if (!matchRoomNumber(f.example, parsed.parts)) {
       error(
         'invalid_room_format',
         `Room format "${f.id}" does not match its own example "${f.example}".`,

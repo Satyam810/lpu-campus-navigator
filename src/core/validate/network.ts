@@ -34,8 +34,10 @@ export function destinationsOf(pack: CampusPack): Destination[] {
   return [...buildings, ...places];
 }
 
+/** The entrances listed in `pack.mainGates` (unknown ids are skipped; validation reports them). */
 export function mainGates(pack: CampusPack) {
-  return pack.entrances.filter((e) => e.isMainGate);
+  const byId = new Map(pack.entrances.map((e) => [e.id, e]));
+  return [...new Set(pack.mainGates)].flatMap((id) => byId.get(id) ?? []);
 }
 
 /** Directed adjacency over the edges that pass `include`. */

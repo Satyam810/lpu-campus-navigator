@@ -101,8 +101,6 @@ export const entranceSchema = z
     nodeId: id,
     point: lngLatSchema,
     kind: z.enum(['main', 'side', 'gate', 'service']),
-    /** Main campus gates: the starting points for the ground-truth rule (§6.3). */
-    isMainGate: z.boolean(),
     stepFree: z.boolean().nullable(),
     access,
     scheduleId: id.optional(),
@@ -228,7 +226,12 @@ export const closureSchema = z.strictObject({
 
 export const roomFormatSchema = z.strictObject({
   id,
-  pattern: z.string().min(1).max(200),
+  /** Safe template such as "{block}-{floor:1}{room:2}" (see room-format.ts); never a regex. */
+  template: z
+    .string()
+    .min(1)
+    .max(40)
+    .regex(/^[A-Za-z0-9{}:\-./ ]+$/, 'templates use fields, letters and - . / or space'),
   description: text(200),
   example: text(32),
 });
@@ -269,6 +272,12 @@ export const campusPackSchema = z.strictObject({
   closures: z.array(closureSchema).max(5000),
   roomFormats: z.array(roomFormatSchema).max(50),
   searchDictionary: z.array(searchDictionaryEntrySchema).max(20000),
+  /**
+   * The main campus gates (entrance ids, kind "gate"), chosen by hand after
+   * checking on campus. The ground-truth rule (§6.3) and reachability checks
+   * start from these. A short list: 1–2 expected, at most 3.
+   */
+  mainGates: z.array(id).max(3),
   /** Walkway islands allowed to be disconnected: any island containing one of these node ids. */
   allowedIslands: z.array(id).max(500),
 });

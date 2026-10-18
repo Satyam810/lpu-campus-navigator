@@ -129,7 +129,6 @@ export function fixtureCampus(): CampusPack {
         nodeId: 'n-gate1',
         point: node('n-gate1'),
         kind: 'gate',
-        isMainGate: true,
         stepFree: true,
         access: 'public',
         scheduleId: 's-gate',
@@ -141,7 +140,6 @@ export function fixtureCampus(): CampusPack {
         nodeId: 'n-gate2',
         point: node('n-gate2'),
         kind: 'gate',
-        isMainGate: true,
         stepFree: null,
         access: 'public',
         ...VERIFIED,
@@ -152,7 +150,6 @@ export function fixtureCampus(): CampusPack {
         nodeId: 'n-b1',
         point: node('n-b1'),
         kind: 'main',
-        isMainGate: false,
         stepFree: null,
         access: 'public',
         ...VERIFIED,
@@ -163,7 +160,6 @@ export function fixtureCampus(): CampusPack {
         nodeId: 'n-b2',
         point: node('n-b2'),
         kind: 'main',
-        isMainGate: false,
         stepFree: null,
         access: 'public',
         ...UNVERIFIED,
@@ -174,7 +170,6 @@ export function fixtureCampus(): CampusPack {
         nodeId: 'n-b2side',
         point: node('n-b2side'),
         kind: 'side',
-        isMainGate: false,
         stepFree: null,
         access: 'staff',
         ...UNVERIFIED,
@@ -277,7 +272,7 @@ export function fixtureCampus(): CampusPack {
     roomFormats: [
       {
         id: 'rf-block-floor-room',
-        pattern: '^(\\d{1,3})-(\\d)(\\d{2})$',
+        template: '{block}-{floor:1}{room:2}',
         description: 'Block-floor+room, e.g. 34-201 = block 34, floor 2 (assumption, to verify)',
         example: '34-201',
       },
@@ -290,6 +285,7 @@ export function fixtureCampus(): CampusPack {
         verificationStatus: 'unverified',
       },
     ],
+    mainGates: ['en-gate1', 'en-gate2'],
     allowedIslands: [],
   };
   return structuredClone(pack);

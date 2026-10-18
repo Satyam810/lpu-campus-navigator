@@ -126,8 +126,43 @@ describe('validatePack: errors (block publishing, spec §11)', () => {
   });
 
   it('no main gate', () => {
-    const report = run(mutate((p) => p.entrances.forEach((e) => (e.isMainGate = false))));
+    const report = run(mutate((p) => (p.mainGates = [])));
     expect(errorCodes(report)).toContain('no_main_gate');
+  });
+
+  it('a main gate id that is not an entrance', () => {
+    expect(errorCodes(run(mutate((p) => (p.mainGates = ['en-nope']))))).toContain(
+      'unknown_reference',
+    );
+  });
+
+  it('a main gate that is a building entrance, not a gate', () => {
+    expect(errorCodes(run(mutate((p) => (p.mainGates = ['en-b1-main']))))).toContain(
+      'main_gate_not_a_gate',
+    );
+  });
+
+  it('the same gate listed twice', () => {
+    expect(errorCodes(run(mutate((p) => (p.mainGates = ['en-gate1', 'en-gate1']))))).toContain(
+      'duplicate_id',
+    );
+  });
+
+  it('reachability is checked only from the listed main gates', () => {
+    // Cut gate 2 off from the network (staff-only path): fine if gate 2 is not a main gate.
+    const cut = (p: CampusPack) =>
+      (p.pathEdges.find((e) => e.id === 'e-gate2-j1')!.access = 'staff');
+    expect(errorCodes(run(mutate(cut)))).toContain('unreachable_destination');
+    expect(
+      errorCodes(
+        run(
+          mutate((p) => {
+            cut(p);
+            p.mainGates = ['en-gate1'];
+          }),
+        ),
+      ),
+    ).not.toContain('unreachable_destination');
   });
 
   it('a main gate that is not public', () => {
@@ -192,10 +227,10 @@ describe('validatePack: errors (block publishing, spec §11)', () => {
     expect(errorCodes(noHours)).toContain('invalid_schedule');
   });
 
-  it('room-number formats that do not compile or do not match their own example', () => {
-    expect(errorCodes(run(mutate((p) => (p.roomFormats[0]!.pattern = '([0-9'))))).toContain(
-      'invalid_room_format',
-    );
+  it('room-number templates that do not parse or do not match their own example', () => {
+    expect(
+      errorCodes(run(mutate((p) => (p.roomFormats[0]!.template = '{block}-{wing}')))),
+    ).toContain('invalid_room_format');
     expect(errorCodes(run(mutate((p) => (p.roomFormats[0]!.example = 'abc'))))).toContain(
       'invalid_room_format',
     );

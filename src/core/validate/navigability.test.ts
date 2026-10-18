@@ -54,7 +54,40 @@ describe('computeNavigability (ground-truth rule, spec §6.3)', () => {
     });
   });
 
-  it('must be verified from EVERY main gate, not just one', () => {
+  describe('with one main gate', () => {
+    const oneGate = (change: (p: CampusPack) => void = () => {}) =>
+      mutate((p) => {
+        p.mainGates = ['en-gate1'];
+        change(p);
+      });
+
+    it('fully navigable when verified from that gate', () => {
+      expect(computeNavigability(oneGate()).get('building', 'b-1')).toEqual({
+        level: 'full',
+        reasons: [],
+      });
+    });
+
+    it('an unverified path from a gate that is NOT main does not matter', () => {
+      const nav = computeNavigability(oneGate((p) => unverify(edge(p, 'e-gate2-j1'))));
+      expect(nav.get('building', 'b-1').level).toBe('full');
+    });
+
+    it('an unverified gate that is NOT main does not matter', () => {
+      const nav = computeNavigability(oneGate((p) => unverify(entrance(p, 'en-gate2'))));
+      expect(nav.get('place', 'p-food').level).toBe('full');
+    });
+
+    it('an unverified path from the main gate makes it approximate', () => {
+      const nav = computeNavigability(oneGate((p) => unverify(edge(p, 'e-gate1-j1'))));
+      expect(nav.get('building', 'b-1')).toEqual({
+        level: 'approximate',
+        reasons: ['route_unverified'],
+      });
+    });
+  });
+
+  it('with two main gates, it must be verified from EVERY main gate, not just one', () => {
     const pack = mutate((p) => unverify(edge(p, 'e-gate2-j1')));
     expect(computeNavigability(pack).get('building', 'b-1')).toEqual({
       level: 'approximate',
@@ -114,9 +147,7 @@ describe('computeNavigability (ground-truth rule, spec §6.3)', () => {
   });
 
   it('no main gate: nothing can be fully navigable', () => {
-    const nav = computeNavigability(
-      mutate((p) => p.entrances.forEach((e) => (e.isMainGate = false))),
-    );
+    const nav = computeNavigability(mutate((p) => (p.mainGates = [])));
     expect(nav.get('building', 'b-1').reasons).toContain('no_main_gate');
   });
 });

@@ -83,6 +83,18 @@ describe('campus pack schema (spec §6)', () => {
     expect(parse(pack).success).toBe(false);
   });
 
+  it('main gates are a short list (at most 3)', () => {
+    const pack = fixtureCampus();
+    pack.mainGates = ['a1', 'a2', 'a3', 'a4'];
+    expect(parse(pack).success).toBe(false);
+  });
+
+  it('room formats are templates, never regular expressions', () => {
+    const pack = fixtureCampus();
+    pack.roomFormats[0]!.template = String.raw`^(\d+)-(\d)(\d{2})$`;
+    expect(parse(pack).success).toBe(false);
+  });
+
   it('limits text lengths, so a broken pack cannot exhaust memory', () => {
     const pack = fixtureCampus();
     pack.buildings[0]!.name = 'x'.repeat(10_000);

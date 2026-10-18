@@ -146,7 +146,7 @@ Added to `buildings`, `entrances`, `places`, `path_edges`, `landmarks`, `qr_poin
 | `schedule_exceptions` | schedule_id, date_from, date_to, kind (closed/open/special_hours), hours?, reason |
 | `closures` | id, target_type, target_id, starts_at, ends_at?, reason, reliability (confirmed/reported) |
 | `events` (R2) | id, title, title_hi, point/building_id, starts_at, ends_at, note |
-| `room_formats` | id, pattern (regex), description, example — the configurable room-number rules (§9) |
+| `room_formats` | id, template (safe template such as `{block}-{floor:1}{room:2}`, never a regex), description, example — the configurable room-number rules (§9) |
 | `search_dictionary` | term, maps_to (type + id), kind (alias/nickname/hinglish/abbrev), verification_status |
 | `reports` | id, created_at, point?, target_type, target_id?, category, message, status (new/fixed/rejected), handled_by |
 | `audit_log` | id, at, actor, action (edit/approve/publish/rollback/role_change), entity, entity_id, diff (json) |
@@ -160,7 +160,7 @@ Notes:
 - **Restricted access:** edges and entrances with `access ≠ public` are excluded from public routing.
 
 ### 6.3 Ground-truth rule
-**Acceptance:** A destination is advertised as *fully navigable* only when the destination entrance and every edge on at least one route from each main gate are `field_verified`. Otherwise its result shows *"Location approximate — not yet verified"*.
+**Acceptance:** A destination is advertised as *fully navigable* only when the destination entrance and every edge on at least one route from each main gate are `field_verified`. Main gates are an explicit short list in the pack (1–2 chosen on campus, at most 3). Otherwise its result shows *"Location approximate — not yet verified"*.
 
 ## 7. Campus data: import, verification and quality
 
