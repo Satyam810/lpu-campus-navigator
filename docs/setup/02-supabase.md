@@ -71,11 +71,42 @@ GitHub repo → **Settings** → **Environments** → **New environment**:
    - Also tick **Required reviewers** and add yourself. CI will then wait for
      your click before changing production.
 
-### 3c. Backup encryption key (for the nightly backup)
-Claude will give you a one-line command when M4 reaches backups. It creates a key
-pair on your computer. The **private** half goes only in your password manager,
-and only you can decrypt backups. The **public** half goes in GitHub as an
-environment variable `BACKUP_AGE_RECIPIENT` (public by design).
+### 3c. A third environment for the nightly backup
+The backup runs unattended at night, so it can't use `production` (which waits
+for your approval). Create environment `backup` (no required reviewers) with:
+- secret `SUPABASE_DB_PASSWORD` = the **production** database password
+- variable `SUPABASE_PROJECT_REF` = the **production** project ref
+- variable `BACKUP_AGE_RECIPIENT` = your backup **public** key (step 3d)
+
+### 3d. Backup encryption key (only you can open backups)
+1. Download `age` for Windows from https://github.com/FiloSottile/age/releases
+   (file `age-v…-windows-amd64.zip`), unzip it into a folder like `C:	oolsge`.
+2. In that folder, run `age-keygen -o lpu-backup-key.txt`. It prints a line
+   starting with `Public key: age1…`.
+3. The `age1…` public key goes in GitHub: environment `backup` → variable
+   `BACKUP_AGE_RECIPIENT`. (It is public: it can only lock, not unlock.)
+4. Open `lpu-backup-key.txt`, copy the line starting with `AGE-SECRET-KEY-` into your
+   password manager (entry "LPU backup private key"), then **delete the file**.
+   Never put this line in the repo, chat, or GitHub. Without it, backups can't be
+   opened, so keep a second offline copy (e.g. printed and stored safely).
+
+### 3e. Public values for the hourly health check
+GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables**
+tab → **New repository variable** (all public values):
+- `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_PUBLISHABLE_KEY`
+- `PRODUCTION_SUPABASE_URL`, `PRODUCTION_SUPABASE_PUBLISHABLE_KEY`
+- `PRODUCTION_SITE_URL` = `https://lpu-campus-navigator.pages.dev`
+
+The URL and publishable key are under Supabase → project → **Settings** → **API Keys**.
+Each run calls the database of each project, which also keeps free projects active.
+
+## Step 4: tell Cloudflare where the packs live
+Cloudflare → Workers & Pages → **lpu-campus-navigator** → **Settings** →
+**Variables and Secrets** → **Add**:
+- **Production** environment: `SUPABASE_URL` = production project URL (type: plain text)
+- **Preview** environment: `SUPABASE_URL` = staging project URL (type: plain text)
+
+This is public. It lets `/packs/*` on our site serve the published pack.
 
 ## What goes where (reference)
 
