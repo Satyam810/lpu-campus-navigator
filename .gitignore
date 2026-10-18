@@ -16,3 +16,6 @@ backups/
 supabase/.temp/
 supabase/.branches/
 supabase/.env
+
+# Raw OpenStreetMap downloads (large; re-fetchable)
+data/osm/

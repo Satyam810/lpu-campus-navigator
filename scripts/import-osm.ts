@@ -1,0 +1,184 @@
+/**
+ * OSM import for the LPU campus (spec §7). Map data © OpenStreetMap contributors (ODbL).
+ *
+ *   npm run osm:boundary            Find the LPU campus outline in OSM and save it
+ *                                   to data/lpu/boundary.json for review (unconfirmed).
+ *   npm run osm:import              DRY RUN: fetch OSM data inside the boundary and print
+ *                                   what would be imported. With DATABASE_URL set, also
+ *                                   compares against the database. Writes nothing.
+ *   npm run osm:import -- --apply   Import into the database at DATABASE_URL. Refuses
+ *                                   unless the boundary is confirmed ("confirmed": true).
+ *
+ * DATABASE_URL is a secret: set it only in your shell for one command, never in a file.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import postgres from 'postgres';
+import {
+  applyImportPlan,
+  readExistingRecords,
+  type SqlClient,
+} from '../src/server/import-osm/apply';
+import { boundaryFromOsm, type Boundary } from '../src/server/import-osm/boundary';
+import { convertOsm, type OsmData } from '../src/server/import-osm/convert';
+import { planImport } from '../src/server/import-osm/plan';
+
+const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+const USER_AGENT = 'lpu-campus-navigator (independent student project) osm-import';
+const BOUNDARY_FILE = 'data/lpu/boundary.json';
+
+interface SavedBoundary extends Boundary {
+  source: string;
+  fetchedAt: string;
+  confirmed: boolean;
+  confirmedNote?: string;
+}
+
+/** Overpass is a shared free service: on rate limits or overload, wait and retry (5 s, 10 s, 20 s). */
+async function overpass(query: string): Promise<OsmData> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(OVERPASS_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': USER_AGENT },
+      body: `data=${encodeURIComponent(query)}`,
+    });
+    if (res.ok) return (await res.json()) as OsmData;
+    if ((res.status === 429 || res.status === 504) && attempt < 3) {
+      const wait = 5000 * 2 ** attempt;
+      console.log(`Overpass is busy (${res.status}); retrying in ${wait / 1000} s...`);
+      await new Promise((r) => setTimeout(r, wait));
+      continue;
+    }
+    throw new Error(`Overpass answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  }
+}
+
+async function findBoundary() {
+  const osm = await overpass(`[out:json][timeout:60];
+(
+  way["amenity"="university"]["name"~"Lovely Professional University",i];
+  relation["amenity"="university"]["name"~"Lovely Professional University",i];
+);
+out body; >; out skel qt;`);
+  const boundary = boundaryFromOsm(osm);
+  if (!boundary) {
+    console.error(
+      'No closed campus outline named "Lovely Professional University" was found in OSM.',
+    );
+    process.exit(1);
+  }
+  const saved: SavedBoundary = {
+    ...boundary,
+    source: `OpenStreetMap ${boundary.osmId} (© OpenStreetMap contributors, ODbL)`,
+    fetchedAt: new Date().toISOString(),
+    confirmed: false,
+    confirmedNote: 'Awaiting Satyam: compare with the real campus before any import.',
+  };
+  mkdirSync('data/lpu', { recursive: true });
+  writeFileSync(BOUNDARY_FILE, `${JSON.stringify(saved, null, 2)}\n`);
+  console.log(`Found ${boundary.name} (${boundary.osmId})`);
+  console.log(`  area  ≈ ${(boundary.areaM2 / 1_000_000).toFixed(2)} km²`);
+  console.log(`  bbox  = ${boundary.bbox.map((n) => n.toFixed(5)).join(', ')}`);
+  console.log(`  view  = https://www.openstreetmap.org/${boundary.osmId}`);
+  console.log(`Saved to ${BOUNDARY_FILE} (unconfirmed).`);
+}
+
+function loadBoundary(): SavedBoundary {
+  return JSON.parse(readFileSync(BOUNDARY_FILE, 'utf8')) as SavedBoundary;
+}
+
+async function runImport(apply: boolean) {
+  const boundary = loadBoundary();
+  if (apply && !boundary.confirmed) {
+    console.error(
+      `Refusing to import: ${BOUNDARY_FILE} is not confirmed. Review the boundary first.`,
+    );
+    process.exit(1);
+  }
+  const poly = boundary.ring.map(([lng, lat]) => `${lat} ${lng}`).join(' ');
+  const area = `(poly:"${poly}")`;
+  const osm = await overpass(`[out:json][timeout:180];
+(
+  way["building"]${area};
+  way["highway"]${area};
+  node["entrance"]${area};
+  node["barrier"~"^(gate|entrance)$"]${area};
+  node["amenity"]${area};
+  node["shop"]${area};
+  node["office"]${area};
+  node["healthcare"]${area};
+  node["leisure"]${area};
+  node["tourism"]${area};
+);
+out body; >; out skel qt;`);
+  mkdirSync('data/osm', { recursive: true });
+  const rawFile = `data/osm/lpu-${new Date().toISOString().slice(0, 10)}.json`;
+  writeFileSync(rawFile, JSON.stringify(osm));
+
+  const features = convertOsm(osm, { boundary: boundary.ring });
+  const r = features.report;
+  console.log(`OSM data inside ${boundary.name} (saved raw to ${rawFile}):`);
+  console.log(`  buildings ${r.buildings} (without a name: ${r.buildingsWithoutName})`);
+  console.log(
+    `  walkway points ${r.walkwayNodes}, walkway segments ${r.walkwayEdges} (merged duplicates: ${r.mergedNodes})`,
+  );
+  console.log(
+    `  entrances and gates ${r.entrances} (not on a walkway, skipped: ${r.entrancesNotOnWalkway})`,
+  );
+  console.log(
+    `  named places ${r.places} (unnamed skipped: ${r.unnamedPlaces}; too far from a walkway: ${r.placesWithoutWalkway})`,
+  );
+  const categories = new Map<string, number>();
+  for (const p of features.places)
+    categories.set(p.category, (categories.get(p.category) ?? 0) + 1);
+  console.log(
+    `  place categories: ${
+      [...categories]
+        .sort((a, b) => b[1] - a[1])
+        .map(([c, n]) => `${c} ${n}`)
+        .join(', ') || 'none'
+    }`,
+  );
+  console.log(
+    `  sample building names: ${features.buildings
+      .slice(0, 12)
+      .map((b) => b.name)
+      .join(' | ')}`,
+  );
+  console.log(
+    `  buildings with an OSM block number (ref): ${features.buildings.filter((b) => b.blockNo).length}`,
+  );
+
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    console.log('No DATABASE_URL: dry run only, nothing compared or written.');
+    return;
+  }
+  const sql = postgres(url, { max: 1, onnotice: () => {} });
+  try {
+    await sql.begin(async (tx) => {
+      const client: SqlClient = {
+        query: async (text, params) => ({
+          rows: (await tx.unsafe(text, (params ?? []) as never[])) as never[],
+        }),
+      };
+      const plan = planImport(features, await readExistingRecords(client));
+      console.log('Compared with the database:', JSON.stringify(plan.report, null, 2));
+      if (apply) {
+        await applyImportPlan(client, plan);
+        console.log('Imported.');
+      } else {
+        console.log('Dry run: nothing written. Add -- --apply to import.');
+      }
+    });
+  } finally {
+    await sql.end();
+  }
+}
+
+const [command, ...flags] = process.argv.slice(2);
+if (command === 'boundary') await findBoundary();
+else if (command === 'import') await runImport(flags.includes('--apply'));
+else {
+  console.error('Usage: tsx scripts/import-osm.ts boundary | import [--apply]');
+  process.exit(1);
+}

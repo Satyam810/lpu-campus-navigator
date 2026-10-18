@@ -25,6 +25,20 @@ module.exports = {
       },
     },
     {
+      name: 'browser-no-server-code',
+      severity: 'error',
+      comment: 'Server-only code (imports, publishing) must never be bundled into the app.',
+      from: { path: '(^|/)src/(ui|features|app|i18n)/' },
+      to: { path: '(^|/)src/server/' },
+    },
+    {
+      name: 'core-no-server-code',
+      severity: 'error',
+      comment: 'core/ stays independent of server code.',
+      from: { path: '(^|/)src/core/' },
+      to: { path: '(^|/)src/server/' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       from: {},
