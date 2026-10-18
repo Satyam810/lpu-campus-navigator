@@ -41,14 +41,25 @@ jobs:
         if: steps.config.outputs.ready == 'true'
         with:
           version: 2.121.0
+      # No `supabase link` (needs extra token permissions): pooler address + password.
+      - name: Find the database address (pooler, session mode)
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          CODE=$(curl -s -o "$RUNNER_TEMP/pooler.json" -w '%{http_code}' -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/config/database/pooler")
+          if [ "$CODE" != "200" ]; then echo "::error::Supabase answered $CODE: $(head -c 300 "$RUNNER_TEMP/pooler.json")"; exit 1; fi
+          HOST=$(jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host' "$RUNNER_TEMP/pooler.json")
+          DBUSER=$(jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user' "$RUNNER_TEMP/pooler.json")
+          DBNAME=$(jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_name' "$RUNNER_TEMP/pooler.json")
+          ENC=$(jq -rn --arg p "$SUPABASE_DB_PASSWORD" '$p | @uri')
+          echo "::add-mask::$ENC"
+          echo "DB_URL=postgresql://$DBUSER:$ENC@$HOST:5432/$DBNAME" >> "$GITHUB_ENV"
       - name: Dump production
         if: steps.config.outputs.ready == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/backup"
-          supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          supabase db dump --linked --role-only -f "$RUNNER_TEMP/backup/roles.sql"
-          supabase db dump --linked -f "$RUNNER_TEMP/backup/schema.sql"
-          supabase db dump --linked --data-only --use-copy -f "$RUNNER_TEMP/backup/data.sql"
+          supabase db dump --db-url "$DB_URL" --role-only -f "$RUNNER_TEMP/backup/roles.sql"
+          supabase db dump --db-url "$DB_URL" -f "$RUNNER_TEMP/backup/schema.sql"
+          supabase db dump --db-url "$DB_URL" --data-only --use-copy -f "$RUNNER_TEMP/backup/data.sql"
           ls -la "$RUNNER_TEMP/backup"
       - name: Prove the dump restores (fresh local Supabase + data)
         if: steps.config.outputs.ready == 'true'
