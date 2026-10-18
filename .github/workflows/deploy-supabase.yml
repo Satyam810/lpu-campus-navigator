@@ -68,17 +68,26 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 2.121.0
-      - name: Link project
-        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      # No `supabase link`: it needs the extra token permission project_admin_read.
+      # The pooler address (Connection Pooling: read) plus the database password is enough.
+      - name: Find the database address (pooler, session mode)
+        run: |
+          RESP=$(curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN"             "https://api.supabase.com/v1/projects/$PROJECT_REF/config/database/pooler")
+          HOST=$(echo "$RESP" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_host')
+          DBUSER=$(echo "$RESP" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_user')
+          DBNAME=$(echo "$RESP" | jq -r '[.[] | select(.database_type == "PRIMARY")][0].db_name')
+          if [ -z "$HOST" ] || [ "$HOST" = "null" ]; then echo "::error::Could not read the pooler address"; exit 1; fi
+          ENC=$(jq -rn --arg p "$SUPABASE_DB_PASSWORD" '$p | @uri')
+          echo "::add-mask::$ENC"
+          echo "DB_URL=postgresql://$DBUSER:$ENC@$HOST:5432/$DBNAME" >> "$GITHUB_ENV"
+          echo "DB_URL_NO_PASSWORD=postgresql://$DBUSER@$HOST:5432/$DBNAME" >> "$GITHUB_ENV"
+          echo "Database host: $HOST"
       - name: Apply migrations
-        run: supabase db push --linked --password "$SUPABASE_DB_PASSWORD"
+        run: supabase db push --db-url "$DB_URL"
       - name: Deploy Edge Functions
         run: |
           npm run build:functions
           supabase functions deploy publish-pack record-stats --project-ref "$PROJECT_REF" --use-api
       - name: Check the deployed project
         run: |
-          POOLER_URL=$(cat supabase/.temp/pooler-url 2>/dev/null || true)
-          if [ -z "$POOLER_URL" ]; then echo "::error::No pooler URL after supabase link"; ls -la supabase/.temp || true; exit 1; fi
-          DATABASE_URL="$POOLER_URL" PGPASSWORD="$SUPABASE_DB_PASSWORD" \
-          PROJECT_URL="https://${PROJECT_REF}.supabase.co" npm run check:deployed
+          DATABASE_URL="$DB_URL_NO_PASSWORD" PGPASSWORD="$SUPABASE_DB_PASSWORD"           PROJECT_URL="https://${PROJECT_REF}.supabase.co" npm run check:deployed

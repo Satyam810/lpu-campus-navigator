@@ -1,7 +1,7 @@
 /**
  * Checks a deployed Supabase project (staging or production) right after a
  * deploy. Read-only: writes nothing (calls are made so they are refused).
- *   DATABASE_URL  pooler URL from `supabase link` (no password in it)
+ *   DATABASE_URL  pooler URL (session mode, no password in it)
  *   PGPASSWORD    the database password (GitHub secret; never printed)
  *   PROJECT_URL   https://<ref>.supabase.co
  */
