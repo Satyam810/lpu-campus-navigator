@@ -1,8 +1,7 @@
 -- TEST ONLY: the parts of a Supabase database that our migrations rely on,
 -- so they can run in PGlite (Postgres in Node) without Docker.
 -- Mirrors Supabase: roles, auth.users, auth.uid()/auth.jwt(), storage.buckets,
--- and Supabase's DEFAULT grants (anon/authenticated get everything in public),
--- so our migrations' revocations are tested against realistic defaults.
+-- with the same grant settings as our real projects (auto-expose OFF).
 create role anon nologin noinherit;
 create role authenticated nologin noinherit;
 create role service_role nologin noinherit bypassrls;
@@ -24,7 +23,7 @@ grant execute on all functions in schema auth to anon, authenticated, service_ro
 create schema storage;
 create table storage.buckets (id text primary key, name text not null, public boolean default false);
 
+-- Mirrors OUR projects' settings: "auto-expose new tables" is OFF, so new tables get
+-- NO automatic grants for the API roles; migrations must grant access explicitly.
+-- (The CI real-stack job covers Supabase's default, auto-expose ON.)
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;

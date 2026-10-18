@@ -68,8 +68,9 @@ GitHub repo → **Settings** → **Environments** → **New environment**:
      the part of the project URL after `/project/`, also shown under
      Supabase → project → **Settings** → **General** → **Project ID**.
 2. Name `production` → same two values, but from the **production** project.
-   - Also tick **Required reviewers** and add yourself. CI will then wait for
-     your click before changing production.
+   - Under **Deployment branches and tags**, choose **Selected branches** → add `main`.
+     Production deploys only run when you start them by hand from `main`
+     (required reviewers need GitHub Enterprise on private repos).
 
 ### 3c. A third environment for the nightly backup
 The backup runs unattended at night, so it can't use `production` (which waits

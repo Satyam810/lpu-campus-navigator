@@ -26,7 +26,8 @@
     "test:perf": "vitest run --project perf",
     "health": "tsx scripts/health-check.ts",
     "build:functions": "tsx scripts/build-functions.ts",
-    "test:supabase": "tsx scripts/supabase-smoke.ts"
+    "test:supabase": "tsx scripts/supabase-smoke.ts",
+    "check:deployed": "tsx scripts/deployed-check.ts"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.0",
