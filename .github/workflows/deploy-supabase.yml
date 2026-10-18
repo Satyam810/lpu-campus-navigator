@@ -68,6 +68,18 @@ jobs:
       - uses: supabase/setup-cli@v3
         with:
           version: 2.121.0
+      - name: Token permission check (prints HTTP status codes only)
+        run: |
+          probe() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1$1")
+            echo "$code  $2  ($1)"
+          }
+          probe "/projects" "list projects"
+          probe "/projects/$PROJECT_REF" "project status (project_admin_read)"
+          probe "/projects/$PROJECT_REF/config/database/pooler" "pooler address (database_pooling_config_read)"
+          probe "/projects/$PROJECT_REF/config/database/postgres" "database config"
+          probe "/projects/$PROJECT_REF/database/migrations" "migrations list"
+          probe "/projects/$PROJECT_REF/functions" "edge functions list"
       # No `supabase link`: it needs the extra token permission project_admin_read.
       # The pooler address (Connection Pooling: read) plus the database password is enough.
       - name: Find the database address (pooler, session mode)
