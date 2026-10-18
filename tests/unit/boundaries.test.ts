@@ -19,7 +19,10 @@ describe('core is UI-free (spec §5)', () => {
   it('flags a core file that imports UI code', async () => {
     const v = await violationsFor('tests/fixtures/boundaries/src/core/imports-ui.ts');
     expect(v).toContainEqual(
-      expect.objectContaining({ rule: 'core-no-ui-code', from: expect.stringContaining('imports-ui') }),
+      expect.objectContaining({
+        rule: 'core-no-ui-code',
+        from: expect.stringContaining('imports-ui'),
+      }),
     );
   });
 

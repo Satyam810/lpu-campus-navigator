@@ -27,7 +27,15 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['react', 'react-*', 'react/*', 'maplibre-gl', 'pmtiles', 'i18next', '@fontsource*'],
+              group: [
+                'react',
+                'react-*',
+                'react/*',
+                'maplibre-gl',
+                'pmtiles',
+                'i18next',
+                '@fontsource*',
+              ],
               message: 'src/core must stay UI-free (spec §5).',
             },
             {

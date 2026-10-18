@@ -1,0 +1,111 @@
+/*
+ * Design tokens: the single source for colour, type, spacing, radius,
+ * elevation and motion. Components use these variables only, never raw values.
+ * Direction: campus wayfinding signage. Certainty is shown by line style:
+ * solid = verified, dashed = approximate.
+ */
+:root {
+  /* Colour: base palette */
+  --navy: #1b2a4a; /* signage navy: text, block plates, main buttons */
+  --sarson: #f4c20d; /* route line only */
+  --ground: #e4eae6; /* campus land on the map */
+  --position: #2b6cb0; /* you-are-here dot and accuracy circle */
+  --verified: #1f7a4d;
+  --danger: #b3261e;
+
+  /* Colour: roles (light) */
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f3f6f4;
+  --color-text: var(--navy);
+  --color-text-muted: #3e4757;
+  --color-line: #c9d3ce;
+  --color-line-uncertain: #5b6577;
+  --color-map-ground: var(--ground);
+  --color-route: var(--sarson);
+  --color-route-casing: var(--navy);
+  --color-action: var(--navy);
+  --color-on-action: #ffffff;
+  --color-plate: var(--navy);
+  --color-on-plate: #ffffff;
+  --color-verified: var(--verified);
+  --color-danger: var(--danger);
+  --color-focus: var(--position);
+
+  /* Type: Anek Latin (variable width and weight) */
+  --font-sans: 'Anek Latin Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-stretch-label: 80%; /* condensed map labels */
+  --text-xs: 0.8125rem; /* 13 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 body */
+  --text-lg: 1.25rem; /* 20 */
+  --text-xl: 1.5625rem; /* 25 */
+  --text-plate: 2rem; /* 32 block numbers */
+  --leading-tight: 1.15;
+  --leading-body: 1.5;
+  --weight-regular: 420;
+  --weight-strong: 620;
+
+  /* Spacing (4 px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Radius: small for plates, larger for sheets */
+  --radius-plate: 6px;
+  --radius-control: 10px;
+  --radius-sheet: 20px;
+
+  /* Lines */
+  --line-solid: 1.5px solid;
+  --line-dashed: 1.5px dashed;
+
+  /* Elevation: only for things floating over the map */
+  --elevation-float: 0 1px 2px rgb(27 42 74 / 0.18), 0 4px 12px rgb(27 42 74 / 0.12);
+  --elevation-sheet: 0 -2px 16px rgb(27 42 74 / 0.16);
+
+  /* Touch */
+  --tap-min: 44px;
+
+  /* Motion: at most 250 ms */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0f1a2e;
+    --color-surface: #16233b;
+    --color-surface-muted: #1d2c47;
+    --color-text: #e8edf2;
+    --color-text-muted: #b6c0cc;
+    --color-line: #34445f;
+    --color-line-uncertain: #9aa6b5;
+    --color-map-ground: #1a2a26;
+    --color-route-casing: #0f1a2e;
+    --color-action: #e8edf2;
+    --color-on-action: #0f1a2e;
+    --color-plate: #e8edf2;
+    --color-on-plate: #0f1a2e;
+    --color-verified: #4fbf87;
+    --color-danger: #ff8a80;
+    --color-focus: #7fb2ec;
+    --elevation-float: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.4);
+    --elevation-sheet: 0 -2px 16px rgb(0 0 0 / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
+}

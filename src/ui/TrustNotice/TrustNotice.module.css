@@ -1,0 +1,21 @@
+.notice {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-dashed) var(--color-line-uncertain);
+  border-radius: var(--radius-control);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.label {
+  flex: none;
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+}
+
+.text {
+  margin: 0;
+}

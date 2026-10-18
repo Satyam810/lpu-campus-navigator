@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: 'hidden', // generated for error tracking, not linked from the served JS
   },
   test: {
     projects: [

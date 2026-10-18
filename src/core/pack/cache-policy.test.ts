@@ -9,7 +9,8 @@ import {
 describe('cache policy (spec §11 safe publishing, §12)', () => {
   it('manifest is always revalidated, so publishes and rollbacks reach phones fast', () => {
     const manifest = CACHE_CONTROL.manifest;
-    const revalidates = manifest.includes('no-cache') || (maxAgeSeconds(manifest) ?? Infinity) <= 60;
+    const revalidates =
+      manifest.includes('no-cache') || (maxAgeSeconds(manifest) ?? Infinity) <= 60;
     expect(revalidates).toBe(true);
     expect(manifest).not.toContain('immutable');
   });

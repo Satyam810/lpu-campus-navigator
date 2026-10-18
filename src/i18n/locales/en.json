@@ -1,0 +1,13 @@
+{
+  "app": {
+    "name": "LPU Campus Navigator",
+    "tagline": "Find any block, room or place at LPU, and the door to walk to."
+  },
+  "home": {
+    "status": "The campus map arrives in a later build. This preview checks that the app's foundation works."
+  },
+  "trust": {
+    "label": "About this app",
+    "text": "Independent student project, not an official LPU service. Directions may be wrong: follow signs on campus and ask staff if unsure."
+  }
+}
