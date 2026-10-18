@@ -19,7 +19,7 @@ describe('Cloudflare routing (public/_redirects + public/404.html)', () => {
   });
 
   it.each(APP_ROUTE_PATTERNS)('serves the app for %s (rewrite, not redirect)', (pattern) => {
-    expect(rules).toContainEqual([pattern, '/index.html', '200']);
+    expect(rules).toContainEqual([pattern, '/', '200']);
   });
 
   it.each([
