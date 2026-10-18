@@ -9,3 +9,10 @@ test-results/
 *.local
 .DS_Store
 .claude/settings.local.json
+# Secrets and data that must never be committed
+backups/
+*.age
+*.sql.gz
+supabase/.temp/
+supabase/.branches/
+supabase/.env

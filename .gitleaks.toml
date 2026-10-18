@@ -1,0 +1,22 @@
+# Secret scan configuration (runs in CI on the whole git history).
+title = "LPU Campus Navigator secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret API key (server-only, never in the repo)"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+keywords = ["sb_secret_"]
+
+[[rules]]
+id = "postgres-url-with-password"
+description = "Postgres connection string containing a password"
+regex = '''postgres(?:ql)?://[^:\s/]+:[^@\s]{6,}@[^\s'"]+'''
+keywords = ["postgres://", "postgresql://"]
+
+[allowlist]
+description = "Documentation placeholders and this config file"
+paths = ['''^\.gitleaks\.toml$''']
+regexes = ['''\[YOUR-PASSWORD\]''', '''<password>''', '''\$\{[A-Z_]+\}''']
