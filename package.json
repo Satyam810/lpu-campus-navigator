@@ -27,7 +27,8 @@
     "health": "tsx scripts/health-check.ts",
     "build:functions": "tsx scripts/build-functions.ts",
     "test:supabase": "tsx scripts/supabase-smoke.ts",
-    "check:deployed": "tsx scripts/deployed-check.ts"
+    "check:deployed": "tsx scripts/deployed-check.ts",
+    "osm:map": "tsx scripts/render-boundary-map.ts"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.0",
