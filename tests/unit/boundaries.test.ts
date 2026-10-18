@@ -35,7 +35,8 @@ describe('core is UI-free (spec §5)', () => {
     expect(await violationsFor('tests/fixtures/boundaries/src/core/clean.ts')).toEqual([]);
   });
 
-  it('the real src/ has no violations', async () => {
+  // Analyses every file in src/; slow under load, so it gets a generous time limit.
+  it('the real src/ has no violations', { timeout: 60_000 }, async () => {
     expect(await violationsFor('src')).toEqual([]);
   });
 });

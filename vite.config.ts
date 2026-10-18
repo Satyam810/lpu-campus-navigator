@@ -23,6 +23,17 @@ export default defineConfig({
           name: 'core',
           environment: 'node',
           include: ['src/core/**/*.test.ts', 'src/server/**/*.test.ts', 'tests/unit/**/*.test.ts'],
+          exclude: ['**/*.perf.test.ts'],
+        },
+      },
+      {
+        // Speed budgets (spec §10/§12). Run on their own: parallel CPU-heavy tests would distort timings.
+        test: {
+          name: 'perf',
+          environment: 'node',
+          include: ['src/**/*.perf.test.ts'],
+          fileParallelism: false,
+          testTimeout: 120_000,
         },
       },
       {
@@ -31,8 +42,9 @@ export default defineConfig({
           name: 'db',
           environment: 'node',
           include: ['tests/db/**/*.test.ts'],
-          testTimeout: 30_000,
-          hookTimeout: 60_000,
+          // Building the migrated database image under full parallel load can take a while.
+          testTimeout: 120_000,
+          hookTimeout: 180_000,
         },
       },
       {

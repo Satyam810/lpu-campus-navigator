@@ -33,6 +33,8 @@ jobs:
         run: npm run check:boundaries
       - name: Core unit tests with coverage gate (90%)
         run: npm run test:coverage
+      - name: Speed budgets (route < 20 ms, search < 50 ms), run alone
+        run: npm run test:perf
       - run: npm test
       - run: npm run build
 
