@@ -207,7 +207,7 @@ The app never presents a smoothed GPS position as guaranteed-accurate.
 ## 9. Search
 
 - MiniSearch index over buildings, places, landmarks, events and the `search_dictionary`: names (en + hi), block numbers, aliases, categories. Prefix matching, 1-typo fuzzy, synonym expansion via dictionary.
-- **Query parser** (`core/search/parse.ts`) using `room_formats` from the pack: `34`, `block 34`, `b34`, `blk-34`, `34-201`, `34 201`, `BH1`. **[Assumption]** rooms follow `BLOCK-FLOOR+ROOM` (e.g. `34-201` = Block 34, floor 2). **[To verify]** on campus; the rule is data, not code.
+- **Query parser** (`core/search/parse.ts`) using `room_formats` from the pack: `34`, `block 34`, `b34`, `blk-34`, `34-201`, `34 201`, `BH1`. Rooms follow `BLOCK-FLOOR+ROOM` (e.g. `34-201` = Block 34, floor 2, room 01): **confirmed on campus 2026-10-19**, template `{block}-{floor:1}{room:2}`; typed as `34201`, `34 201`, `34-201` or `b34-201`. **[To verify]** ground floor (`34-001` or `34-G01`?) and letter suffixes (`34-201A`?). The rule is data (templates), not code.
 - **Ranking:** exact block/room match > dictionary exact > name prefix > fuzzy; verified items ranked above unverified on ties; distance from user as final tie-breaker.
 - **Outcome clarity (acceptance):** every result states where navigation ends:
   - *"Directions to Block 34 main entrance. Room 201 is on floor 2 — follow signs inside."*

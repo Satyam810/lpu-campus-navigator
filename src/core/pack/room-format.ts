@@ -22,7 +22,8 @@ export type RoomField = 'block' | 'floor' | 'room';
 export type TemplatePart =
   | { kind: 'field'; field: RoomField; min: number; max: number }
   | { kind: 'letter'; char: string }
-  | { kind: 'separator' };
+  /** `optional`: may be left out in a query, because the digits around it still split one way only. */
+  | { kind: 'separator'; optional: boolean };
 
 export type ParseResult = { ok: true; parts: TemplatePart[] } | { ok: false; error: string };
 
@@ -68,7 +69,8 @@ export function parseRoomTemplate(template: string): ParseResult {
     } else if (ch === '}') {
       return { ok: false, error: 'A "}" has no matching "{".' };
     } else if (SEPARATORS.has(ch)) {
-      if (parts[parts.length - 1]?.kind !== 'separator') parts.push({ kind: 'separator' });
+      if (parts[parts.length - 1]?.kind !== 'separator')
+        parts.push({ kind: 'separator', optional: false });
       i++;
     } else if (/^[A-Za-z]$/.test(ch)) {
       parts.push({ kind: 'letter', char: ch.toLowerCase() });
@@ -90,7 +92,32 @@ export function parseRoomTemplate(template: string): ParseResult {
       return { ok: false, error: 'Fields side by side need fixed widths, e.g. {floor:1}{room:2}.' };
     }
   }
+  markOptionalSeparators(parts);
   return { ok: true, parts };
+}
+
+/**
+ * A separator between fields may be skipped ("34201" for "34-201") when the
+ * whole run of fields it joins has at most one variable-width field, so the
+ * digits can still only be split one way. Separators next to letters stay required.
+ */
+function markOptionalSeparators(parts: TemplatePart[]) {
+  let i = 0;
+  while (i < parts.length) {
+    if (parts[i]?.kind !== 'field') {
+      i++;
+      continue;
+    }
+    // A run: field (separator? field)*
+    let end = i;
+    while (parts[end + 1]?.kind === 'separator' && parts[end + 2]?.kind === 'field') end += 2;
+    const run = parts.slice(i, end + 1);
+    const variable = run.filter((p) => p.kind === 'field' && p.min !== p.max).length;
+    if (variable <= 1) {
+      for (const p of run) if (p.kind === 'separator') p.optional = true;
+    }
+    i = end + 1;
+  }
 }
 
 export interface RoomMatch {
@@ -123,7 +150,9 @@ export function matchRoomNumber(
     if (part.kind === 'separator') {
       let end = pos;
       while (end < text.length && isSeparator(text.charAt(end))) end++;
-      return end > pos && match(partIndex + 1, end);
+      return (
+        (end > pos && match(partIndex + 1, end)) || (part.optional && match(partIndex + 1, pos))
+      );
     }
     // Optional spaces are not allowed inside numbers; digits only.
     let digits = 0;

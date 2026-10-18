@@ -1,0 +1,16 @@
+{
+  "_about": "REAL LPU DATA. Room-number formats confirmed on campus. Seeded into the database in M4. Add a format only after it has been seen on campus.",
+  "roomFormats": [
+    {
+      "id": "lpu-block-floor-room",
+      "template": "{block}-{floor:1}{room:2}",
+      "description": "Block-floor+room as written on LPU doors, e.g. 34-201 = Block 34, floor 2, room 01",
+      "example": "34-201",
+      "source": "Confirmed on campus by Satyam, 2026-10-19"
+    }
+  ],
+  "unconfirmed": [
+    "Ground floor: 34-001 or 34-G01? (to check on campus)",
+    "Letter suffixes such as 34-201A? (to check on campus)"
+  ]
+}

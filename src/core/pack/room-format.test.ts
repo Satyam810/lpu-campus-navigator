@@ -55,8 +55,27 @@ describe('matchRoomNumber', () => {
     },
   );
 
-  it.each(['34-2011', '34-20', '34201', 'abc', '', '-201', '34-'])('does not match %j', (input) => {
+  it.each(['34-2011', '34-20', '342', 'abc', '', '-201', '34-'])('does not match %j', (input) => {
     expect(matchRoomNumber(input, standard)).toBeUndefined();
+  });
+
+  it('a separator may be left out when the digits still split one way only ("34201")', () => {
+    expect(matchRoomNumber('34201', standard)).toEqual({ block: '34', floor: 2, room: '01' });
+    expect(matchRoomNumber('1201', standard)).toEqual({ block: '1', floor: 2, room: '01' });
+  });
+
+  it('a separator is required when leaving it out would be ambiguous', () => {
+    const loose = parts('{block}-{room}');
+    expect(matchRoomNumber('34-201', loose)).toEqual({ block: '34', room: '201' });
+    expect(matchRoomNumber('34201', loose)).toBeUndefined();
+  });
+
+  it('a separator next to letters is required', () => {
+    expect(matchRoomNumber('bh1101', parts('BH{block}-{room:3}'))).toEqual({
+      block: '1',
+      room: '101',
+    });
+    expect(matchRoomNumber('34201', parts('{block}-X{room:3}'))).toBeUndefined();
   });
 
   it('letters in a template match without caring about case', () => {
