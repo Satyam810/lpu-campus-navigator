@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundaryFromOsm, ringArea } from './boundary';
+import { boundaryFromGeoJson, boundaryFromOsm, ringArea } from './boundary';
 import type { OsmData } from './convert';
 
 // SYNTHETIC TEST DATA, NOT LPU.
@@ -80,5 +80,131 @@ describe('boundaryFromOsm', () => {
         [0, 0],
       ]),
     ).toBeCloseTo(12_300, -2);
+  });
+});
+
+describe('boundaryFromGeoJson (manual boundary drawn on satellite imagery)', () => {
+  const ring: [number, number][] = [
+    [0, 0],
+    [0.02, 0],
+    [0.02, 0.02],
+    [0, 0.02],
+    [0, 0],
+  ];
+  const polygon = { type: 'Polygon', coordinates: [ring] };
+
+  it.each([
+    [
+      'a FeatureCollection',
+      {
+        type: 'FeatureCollection',
+        features: [{ type: 'Feature', properties: {}, geometry: polygon }],
+      },
+    ],
+    ['a Feature', { type: 'Feature', properties: {}, geometry: polygon }],
+    ['a bare Polygon', polygon],
+    [
+      'a MultiPolygon (largest part used)',
+      {
+        type: 'MultiPolygon',
+        coordinates: [
+          [ring],
+          [
+            [
+              [0, 0],
+              [0.001, 0],
+              [0.001, 0.001],
+              [0, 0],
+            ],
+          ],
+        ],
+      },
+    ],
+  ])('reads %s', (_name, json) => {
+    const result = boundaryFromGeoJson(json, 'manual (Satyam)');
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.boundary).toMatchObject({
+        source: 'manual (Satyam)',
+        bbox: [0, 0, 0.02, 0.02],
+      });
+      expect(result.boundary.areaM2).toBeCloseTo(4_920_000, -5);
+    }
+  });
+
+  it('closes a ring that was drawn without repeating the first point', () => {
+    const open = { type: 'Polygon', coordinates: [ring.slice(0, -1)] };
+    const result = boundaryFromGeoJson(open, 'manual');
+    expect(result.ok && result.boundary.ring.at(-1)).toEqual([0, 0]);
+  });
+
+  it.each([
+    ['no polygon', { type: 'FeatureCollection', features: [] }, /no polygon/i],
+    [
+      'too few points',
+      {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0, 0],
+            [0.01, 0],
+            [0, 0],
+          ],
+        ],
+      },
+      /at least 3/i,
+    ],
+    [
+      'bad coordinates',
+      {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0, 0],
+            [200, 0],
+            [0.01, 0.01],
+            [0, 0],
+          ],
+        ],
+      },
+      /coordinates/i,
+    ],
+    [
+      'self-crossing (bow tie)',
+      {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0, 0],
+            [0.02, 0.02],
+            [0.02, 0],
+            [0, 0.02],
+            [0, 0],
+          ],
+        ],
+      },
+      /crosses itself/i,
+    ],
+    [
+      'far too small for a campus',
+      {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [0, 0],
+            [0.0005, 0],
+            [0.0005, 0.0005],
+            [0, 0.0005],
+            [0, 0],
+          ],
+        ],
+      },
+      /km²/,
+    ],
+    ['not JSON-like', 'hello', /no polygon/i],
+  ])('refuses %s with a clear reason', (_name, json, reason) => {
+    const result = boundaryFromGeoJson(json, 'manual');
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toMatch(reason);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Renders the OSM campus outline with the buildings and paths inside it, for
+ * Renders the campus boundary (OSM outline or Satyam's manual one) with the buildings and paths inside it, for
  * Satyam to compare with Google Maps before any real import. Also writes the
  * outline as GeoJSON (drag it onto https://geojson.io and switch to satellite).
  * Map data © OpenStreetMap contributors (ODbL).
@@ -9,7 +9,8 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { convertOsm, type OsmData } from '../src/server/import-osm/convert';
 
 const boundary = JSON.parse(readFileSync('data/lpu/boundary.json', 'utf8')) as {
-  osmId: string;
+  source: string;
+  confirmed: boolean;
   name: string;
   ring: [number, number][];
   areaM2: number;
@@ -58,13 +59,13 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + 120
 <rect width="${W}" height="${H}" fill="#e4eae6"/>
 <polygon points="${pts(boundary.ring)}" fill="#f4c20d" fill-opacity="0.12" stroke="#d97706" stroke-width="3" stroke-dasharray="10 6"/>
 ${paths}${buildings}
-<text x="16" y="${H + 30}" font-size="18" fill="#1b2a4a" font-weight="600">${boundary.name}: OSM outline ${boundary.osmId} (dashed orange), unconfirmed</text>
-<text x="16" y="${H + 56}" font-size="14" fill="#3e4757">Area ≈ ${(boundary.areaM2 / 1e6).toFixed(2)} km² · ${r.buildings} buildings (dark) · ${r.walkwayEdges} path segments (blue = footway, grey = road, red = private) · ${r.entrances} entrances · ${r.places} named places</text>
+<text x="16" y="${H + 30}" font-size="18" fill="#1b2a4a" font-weight="600">${boundary.name}: boundary from ${boundary.source} (dashed orange), ${boundary.confirmed ? 'confirmed' : 'unconfirmed'}</text>
+<text x="16" y="${H + 56}" font-size="14" fill="#3e4757">Area ≈ ${(boundary.areaM2 / 1e6).toFixed(2)} km² (${(boundary.areaM2 / 4046.86).toFixed(0)} acres) · ${r.buildings} buildings (dark) · ${r.walkwayEdges} path segments (blue = footway, grey = road, red = private) · ${r.entrances} entrances · ${r.places} named places</text>
 <text x="16" y="${H + 80}" font-size="14" fill="#3e4757">North is up. Compare with Google Maps around 31.2533, 75.7032 before any import.</text>
 <text x="16" y="${H + 104}" font-size="12" fill="#5b6577">Map data © OpenStreetMap contributors (ODbL). Rendered by the LPU Campus Navigator import tool.</text>
 </svg>`;
 mkdirSync('docs/maps', { recursive: true });
-writeFileSync('docs/maps/lpu-osm-boundary.svg', svg);
+writeFileSync('docs/maps/lpu-boundary.svg', svg);
 writeFileSync(
   'data/lpu/boundary.geojson',
   `${JSON.stringify({
@@ -74,12 +75,12 @@ writeFileSync(
         type: 'Feature',
         properties: {
           name: boundary.name,
-          source: `OpenStreetMap ${boundary.osmId} (ODbL)`,
-          status: 'unconfirmed',
+          source: boundary.source,
+          status: boundary.confirmed ? 'confirmed' : 'unconfirmed',
         },
         geometry: { type: 'Polygon', coordinates: [boundary.ring] },
       },
     ],
   })}\n`,
 );
-console.log(`Wrote docs/maps/lpu-osm-boundary.svg (${W}×${H + 120}) and data/lpu/boundary.geojson`);
+console.log(`Wrote docs/maps/lpu-boundary.svg (${W}×${H + 120}) and data/lpu/boundary.geojson`);

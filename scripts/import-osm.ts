@@ -18,7 +18,11 @@ import {
   readExistingRecords,
   type SqlClient,
 } from '../src/server/import-osm/apply';
-import { boundaryFromOsm, type Boundary } from '../src/server/import-osm/boundary';
+import {
+  boundaryFromGeoJson,
+  boundaryFromOsm,
+  type Boundary,
+} from '../src/server/import-osm/boundary';
 import { convertOsm, type OsmData } from '../src/server/import-osm/convert';
 import { planImport } from '../src/server/import-osm/plan';
 
@@ -26,7 +30,8 @@ const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 const USER_AGENT = 'lpu-campus-navigator (independent student project) osm-import';
 const BOUNDARY_FILE = 'data/lpu/boundary.json';
 
-interface SavedBoundary extends Boundary {
+interface SavedBoundary extends Omit<Boundary, 'osmId'> {
+  osmId?: string;
   source: string;
   fetchedAt: string;
   confirmed: boolean;
@@ -175,8 +180,41 @@ out body; >; out skel qt;`);
   }
 }
 
+/** Uses a boundary drawn by hand on satellite imagery (GeoJSON) instead of the OSM outline. */
+function manualBoundary(file: string) {
+  const result = boundaryFromGeoJson(JSON.parse(readFileSync(file, 'utf8')), 'manual (Satyam)');
+  if (!result.ok) {
+    console.error(`${file}: ${result.error}`);
+    process.exit(1);
+  }
+  const b = result.boundary;
+  const saved: SavedBoundary = {
+    ...b,
+    fetchedAt: new Date().toISOString(),
+    confirmed: false,
+    confirmedNote: `Drawn by Satyam (${file}). Awaiting confirmation before any import.`,
+  };
+  mkdirSync('data/lpu', { recursive: true });
+  writeFileSync(
+    BOUNDARY_FILE,
+    `${JSON.stringify(saved, null, 2)}
+`,
+  );
+  console.log(`Manual boundary from ${file}: ${b.ring.length - 1} corners`);
+  console.log(
+    `  area  ≈ ${(b.areaM2 / 1_000_000).toFixed(2)} km² (${(b.areaM2 / 4046.86).toFixed(0)} acres)`,
+  );
+  console.log(`  bbox  = ${b.bbox.map((n) => n.toFixed(5)).join(', ')}`);
+  console.log(`Saved to ${BOUNDARY_FILE} (source: manual (Satyam), unconfirmed).`);
+}
+
 const [command, ...flags] = process.argv.slice(2);
-if (command === 'boundary') await findBoundary();
+const fromIndex = flags.indexOf('--from');
+if (command === 'boundary' && fromIndex !== -1) {
+  const file = flags[fromIndex + 1];
+  if (!file) throw new Error('Usage: npm run osm:boundary -- --from lpu-boundary-manual.geojson');
+  manualBoundary(file);
+} else if (command === 'boundary') await findBoundary();
 else if (command === 'import') await runImport(flags.includes('--apply'));
 else {
   console.error('Usage: tsx scripts/import-osm.ts boundary | import [--apply]');
