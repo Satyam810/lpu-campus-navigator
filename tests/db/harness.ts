@@ -6,10 +6,8 @@
 import { PGlite, type Transaction } from '@electric-sql/pglite';
 import { postgis } from '@electric-sql/pglite-postgis';
 import { randomUUID } from 'node:crypto';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-const MIGRATIONS = 'supabase/migrations';
+import { readFileSync } from 'node:fs';
+import { ensureTemplate } from './template';
 
 export type Role = 'admin' | 'editor' | 'reviewer' | 'publisher' | 'verifier' | null;
 export interface TestUser {
@@ -27,29 +25,10 @@ export interface TestDb {
   createUser(role: Role, email?: string): Promise<TestUser>;
 }
 
-/** Migrated database image, built once per test file and copied for each test. */
-let template: Promise<Blob> | undefined;
-
-async function migratedTemplate(): Promise<Blob> {
-  const db = await PGlite.create({ extensions: { postgis } });
-  await db.exec(readFileSync(join('tests', 'db', 'supabase-shim.sql'), 'utf8'));
-  for (const file of readdirSync(MIGRATIONS)
-    .filter((f) => f.endsWith('.sql'))
-    .sort()) {
-    try {
-      await db.exec(readFileSync(join(MIGRATIONS, file), 'utf8'));
-    } catch (error) {
-      throw new Error(`Migration ${file} failed: ${(error as Error).message}`, { cause: error });
-    }
-  }
-  const image = await db.dumpDataDir('none');
-  await db.close();
-  return image;
-}
-
 export async function createTestDb(): Promise<TestDb> {
-  template ??= migratedTemplate();
-  const db = await PGlite.create({ extensions: { postgis }, loadDataDir: await template });
+  // The migrated image is built once (tests/db/global-setup.ts) and cached on disk.
+  const image = new Blob([new Uint8Array(readFileSync(await ensureTemplate()))]);
+  const db = await PGlite.create({ extensions: { postgis }, loadDataDir: image });
 
   async function as<T>(
     role: string,

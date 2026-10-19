@@ -125,6 +125,8 @@ export function fixtureCampus(): CampusPack {
     entrances: [
       {
         id: 'en-gate1',
+        name: 'Fixture Gate 1',
+        vehicleAccess: 'allowed',
         buildingId: null,
         nodeId: 'n-gate1',
         point: node('n-gate1'),
@@ -136,6 +138,7 @@ export function fixtureCampus(): CampusPack {
       },
       {
         id: 'en-gate2',
+        name: 'Fixture Gate 2',
         buildingId: null,
         nodeId: 'n-gate2',
         point: node('n-gate2'),

@@ -97,12 +97,17 @@ export const entranceSchema = z
     id,
     /** null for campus gates. */
     buildingId: id.nullable(),
+    /** e.g. "Gate 1"; expected for gates (people ask for gates by name). */
+    name: text(80).optional(),
     /** The walkway node at this entrance; routes end here. */
     nodeId: id,
     point: lngLatSchema,
     kind: z.enum(['main', 'side', 'gate', 'service']),
     stepFree: z.boolean().nullable(),
+    /** Who may walk through: public = visitors, students and staff; students = students and staff (ID). */
     access,
+    /** Vehicles: none, allowed (vehicles too), only (no walking). Omitted = unknown (never guessed). */
+    vehicleAccess: z.enum(['none', 'allowed', 'only']).optional(),
     scheduleId: id.optional(),
     photoUrl: z.url().max(500).optional(),
   })

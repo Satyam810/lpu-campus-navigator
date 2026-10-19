@@ -42,6 +42,7 @@ export default defineConfig({
           name: 'db',
           environment: 'node',
           include: ['tests/db/**/*.test.ts'],
+          globalSetup: ['./tests/db/global-setup.ts'],
           // Building the migrated database image under full parallel load can take a while.
           testTimeout: 120_000,
           hookTimeout: 180_000,

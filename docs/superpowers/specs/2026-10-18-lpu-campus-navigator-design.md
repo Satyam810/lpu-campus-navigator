@@ -136,7 +136,7 @@ Added to `buildings`, `entrances`, `places`, `path_edges`, `landmarks`, `qr_poin
 | Table | Key columns (in addition to §6.1) |
 |---|---|
 | `buildings` | id, name, name_hi, block_no, aliases[], category, footprint (Polygon), height_m, floors, schedule_id?, description, photo_url? |
-| `entrances` | id, building_id, point, kind (main/side/gate/service), step_free (bool?), access (public/students/staff/restricted), schedule_id?, photo_url? |
+| `entrances` | id, building_id, name? (e.g. "Gate 1"), point, kind (main/side/gate/service), step_free (bool?), access (who may walk through: public = visitors+students+staff / students / staff / restricted), vehicle_access? (none/allowed/only; null = unknown), schedule_id?, photo_url? |
 | `places` | id, name, name_hi, aliases[], category, point, building_id?, floor?, room_from?, room_to?, **indoor_navigable = false** |
 | `path_nodes` | id, point, level (0 = outdoor; reserved for indoor floors) |
 | `path_edges` | id, from_node, to_node, kind (road/footway/covered/stairs/ramp/lift/indoor_corridor/floor_transition), length_m, one_way, step_free (bool?), surface?, width_m?, access, schedule_id? |
@@ -160,7 +160,7 @@ Notes:
 - **Restricted access:** edges and entrances with `access ≠ public` are excluded from public routing.
 
 ### 6.3 Ground-truth rule
-**Acceptance:** A destination is advertised as *fully navigable* only when the destination entrance and every edge on at least one route from each main gate are `field_verified`. Main gates are an explicit short list in the pack (1–2 chosen on campus, at most 3). Otherwise its result shows *"Location approximate — not yet verified"*.
+**Acceptance:** A destination is advertised as *fully navigable* only when the destination entrance and every edge on at least one route from each main gate are `field_verified`. Main gates are an explicit short list in the pack (1–2 chosen on campus, at most 3), and must be gates **visitors may walk through** (access public, not vehicles-only). Otherwise its result shows *"Location approximate — not yet verified"*.
 
 ## 7. Campus data: import, verification and quality
 

@@ -83,6 +83,14 @@ describe('campus pack schema (spec §6)', () => {
     expect(parse(pack).success).toBe(false);
   });
 
+  it('gates carry a name and who may pass (vehicles: none / allowed / only)', () => {
+    const pack = fixtureCampus();
+    Object.assign(pack.entrances[0]!, { name: 'Fixture Gate 1', vehicleAccess: 'allowed' });
+    expect(parse(pack).success).toBe(true);
+    (pack.entrances[0] as unknown as Record<string, unknown>).vehicleAccess = 'trucks';
+    expect(parse(pack).success).toBe(false);
+  });
+
   it('main gates are a short list (at most 3)', () => {
     const pack = fixtureCampus();
     pack.mainGates = ['a1', 'a2', 'a3', 'a4'];

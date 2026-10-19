@@ -350,6 +350,18 @@ describe('edits are audited and lock their fields', () => {
     expect(JSON.stringify(audit.rows[0]?.diff)).toContain('renamed');
   });
 
+  it('a manual change to gate rules is locked too', async () => {
+    await t.asUser(editor, (tx) =>
+      tx.query(
+        `update public.entrances set name = 'Gate 3', vehicle_access = 'only' where id = 'en-north'`,
+      ),
+    );
+    const locked = await t.db.query(
+      `select locked_fields from public.entrances where id = 'en-north'`,
+    );
+    expect(locked.rows[0]).toEqual({ locked_fields: ['name', 'vehicle_access'] });
+  });
+
   it('a manually edited field is locked so the OSM import can never overwrite it', async () => {
     const locked = await t.db.query(
       `select locked_fields from public.buildings where id = 'b-south'`,

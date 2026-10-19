@@ -38,6 +38,17 @@ export async function proxyPack(
   env: ProxyEnv,
   fetchImpl: (url: string) => Promise<Response>,
 ): Promise<Response> {
+  const response = await serve(request, env, fetchImpl);
+  // Not secret: lets setup be checked from outside (is SUPABASE_URL set for this deployment?).
+  response.headers.set('x-pack-proxy', env.SUPABASE_URL ? 'configured' : 'not-configured');
+  return response;
+}
+
+async function serve(
+  request: Request,
+  env: ProxyEnv,
+  fetchImpl: (url: string) => Promise<Response>,
+): Promise<Response> {
   const file = new URL(request.url).pathname.replace(/^\/packs\//, '');
   const isManifest = file === MANIFEST;
   if (!isManifest && !PACK_FILE.test(file)) return notFound();

@@ -10,7 +10,7 @@
  */
 import { reachableFrom } from '../graph/graph';
 import type { CampusPack } from '../pack/schema';
-import { adjacencyOf, mainGates } from './network';
+import { adjacencyOf, isVisitorGate, mainGates, walksThrough } from './network';
 
 export type NavigabilityReason =
   | 'destination_unverified'
@@ -37,7 +37,7 @@ const result = (reasons: NavigabilityReason[]): NavigabilityResult => ({
 });
 
 export function computeNavigability(pack: CampusPack): NavigabilityIndex {
-  const gates = mainGates(pack).filter((g) => g.access === 'public');
+  const gates = mainGates(pack).filter(isVisitorGate);
   const gateReasons: NavigabilityReason[] = [];
   if (gates.length === 0) gateReasons.push('no_main_gate');
   if (gates.some((g) => !isVerified(g))) gateReasons.push('gate_unverified');
@@ -58,7 +58,7 @@ export function computeNavigability(pack: CampusPack): NavigabilityIndex {
     const reasons: NavigabilityReason[] = [];
     if (!isVerified(b)) reasons.push('destination_unverified');
     const publicEntrances = pack.entrances.filter(
-      (e) => e.buildingId === b.id && e.access === 'public',
+      (e) => e.buildingId === b.id && e.access === 'public' && walksThrough(e),
     );
     const verifiedEntrances = publicEntrances.filter(isVerified);
     if (publicEntrances.length === 0) reasons.push('no_public_entrance');

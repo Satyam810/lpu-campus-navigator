@@ -72,6 +72,20 @@ describe('proxyPack (/packs/* on Cloudflare -> Supabase Storage)', () => {
     expect(calls).toEqual([]);
   });
 
+  it('says whether SUPABASE_URL is configured (x-pack-proxy), so setup can be checked from outside', async () => {
+    const { fetchImpl } = upstream(new Response('{}', { status: 200 }));
+    expect(
+      (await proxyPack(get('/packs/pack-manifest.json'), env, fetchImpl)).headers.get(
+        'x-pack-proxy',
+      ),
+    ).toBe('configured');
+    expect(
+      (await proxyPack(get('/packs/pack-manifest.json'), {}, fetchImpl)).headers.get(
+        'x-pack-proxy',
+      ),
+    ).toBe('not-configured');
+  });
+
   it('sends no referrer and forbids content sniffing', async () => {
     const { fetchImpl } = upstream(new Response('{}', { status: 200 }));
     const res = await proxyPack(get('/packs/pack-manifest.json'), env, fetchImpl);

@@ -91,6 +91,29 @@ describe('buildPackFromDatabase', () => {
     expect(pack.license).toBe('ODbL-1.0');
   });
 
+  it('carries gate names and vehicle rules into the pack', async () => {
+    await t.db.query(
+      `update public.entrances set name = 'Fixture Gate 1', vehicle_access = 'allowed' where id = 'en-gate'`,
+    );
+    const { pack } = await buildPackFromDatabase(t.db, {
+      version: 1,
+      generatedAt: '2026-10-19T10:00:00Z',
+    });
+    expect(pack?.entrances.find((e) => e.id === 'en-gate')).toMatchObject({
+      name: 'Fixture Gate 1',
+      vehicleAccess: 'allowed',
+    });
+  });
+
+  it('refuses to publish a vehicles-only main gate', async () => {
+    await t.db.query(`update public.entrances set vehicle_access = 'only' where id = 'en-gate'`);
+    const { report } = await buildPackFromDatabase(t.db, {
+      version: 1,
+      generatedAt: '2026-10-19T10:00:00Z',
+    });
+    expect(report.errors.map((e) => e.code)).toContain('main_gate_not_for_visitors');
+  });
+
   it('never includes who verified something', async () => {
     const { pack } = await buildPackFromDatabase(t.db, {
       version: 1,

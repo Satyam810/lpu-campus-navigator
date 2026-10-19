@@ -53,6 +53,8 @@ export interface OsmEdge {
 }
 export interface OsmEntrance {
   osmId: string;
+  /** Only from the OSM `name` tag. */
+  name?: string;
   buildingOsmId: string | null;
   nodeOsmId: string;
   point: LngLat;
@@ -323,6 +325,7 @@ export function convertOsm(osm: OsmData, { boundary }: ConvertOptions): ConvertR
     const building = buildingWayOfNode.get(n.id) ?? null;
     entrances.push({
       osmId: `node/${n.id}`,
+      ...(tags.name !== undefined && { name: tags.name }),
       buildingOsmId: building,
       nodeOsmId: `node/${nodeId}`,
       point: p,

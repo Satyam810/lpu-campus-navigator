@@ -87,6 +87,15 @@ describe('planRoute: happy paths', () => {
   });
 });
 
+describe('planRoute: vehicle-only entrances', () => {
+  it('never ends a walking route at an entrance only vehicles may use', () => {
+    const r = route({ destination: { type: 'building', id: 'b-1' } }, (p) => {
+      p.entrances.find((e) => e.id === 'en-b1-main')!.vehicleAccess = 'only';
+    });
+    expect(r).toEqual({ ok: false, reason: 'no_public_entrance' });
+  });
+});
+
 describe('planRoute: failure reasons (spec §10: explain, never a generic error)', () => {
   it('off campus: outside the campus area', () => {
     expect(route({ ...toBlock1, start: { kind: 'point', point: [0.5, 0.5] } })).toEqual({

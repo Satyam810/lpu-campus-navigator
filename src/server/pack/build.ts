@@ -93,17 +93,19 @@ export async function buildPackFromDatabase(
     entrances: (
       await rows(
         sql,
-        `select id, building_id, node_id, ${coords('point')} point, kind, step_free, access, schedule_id, photo_url, ${provenanceColumns}
+        `select id, building_id, name, node_id, ${coords('point')} point, kind, step_free, access, vehicle_access, schedule_id, photo_url, ${provenanceColumns}
            from public.entrances order by id`,
       )
     ).map((r) => ({
       id: r.id,
       buildingId: r.building_id ?? null,
+      ...opt('name', r.name),
       nodeId: r.node_id,
       point: r.point,
       kind: r.kind,
       stepFree: r.step_free ?? null,
       access: r.access,
+      ...opt('vehicleAccess', r.vehicle_access),
       ...opt('scheduleId', r.schedule_id),
       ...opt('photoUrl', r.photo_url),
       ...provenance(r),
