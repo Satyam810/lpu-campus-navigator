@@ -3,7 +3,12 @@ name: Nightly backup
 # 02:00 India time: dump the production database, prove the dump restores into
 # a fresh Supabase stack, encrypt it with Satyam's PUBLIC age key (CI can
 # encrypt but never decrypt), keep it 30 days. Never uploads an unencrypted dump.
-# Uses the "backup" environment (no required reviewers, so it can run unattended).
+# After the first good run it records the verified backup in production, which
+# unlocks publishing and importing there (migration 0900, runbook step A).
+#
+# Off until step A is done: the repository variable BACKUP_ENABLED=true turns it
+# on. Until then the run succeeds with "Backup not configured yet" and never
+# touches the "backup" environment (so GitHub does not create an empty one).
 on:
   schedule:
     - cron: '30 20 * * *'
@@ -13,7 +18,17 @@ permissions:
   contents: read
 
 jobs:
+  not-configured:
+    if: vars.BACKUP_ENABLED != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "::notice::Backup not configured yet (runbook step A). Nothing backed up; production stays locked for publish and import."
+          echo "### Backup not configured yet" >> "$GITHUB_STEP_SUMMARY"
+          echo "Set up step A in docs/runbook.md, then set the repository variable BACKUP_ENABLED to true." >> "$GITHUB_STEP_SUMMARY"
+
   backup:
+    if: vars.BACKUP_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: backup
@@ -23,27 +38,24 @@ jobs:
       PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
       AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
     steps:
+      # Switched on but incomplete is a real failure: say exactly what is missing.
       - name: Check configuration
-        id: config
         run: |
-          if [ -z "$PROJECT_REF" ] || [ -z "$SUPABASE_DB_PASSWORD" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::notice::Backup not configured yet (see docs/setup/02-supabase.md). Skipping."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          elif [ -z "$AGE_RECIPIENT" ]; then
-            echo "::error::BACKUP_AGE_RECIPIENT is missing: refusing to make an unencrypted backup."
+          missing=""
+          [ -n "$PROJECT_REF" ] || missing="$missing SUPABASE_PROJECT_REF(variable)"
+          [ -n "$AGE_RECIPIENT" ] || missing="$missing BACKUP_AGE_RECIPIENT(variable)"
+          [ -n "$SUPABASE_DB_PASSWORD" ] || missing="$missing SUPABASE_DB_PASSWORD(secret)"
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || missing="$missing SUPABASE_ACCESS_TOKEN(secret)"
+          if [ -n "$missing" ]; then
+            echo "::error::The backup environment is missing:$missing (runbook step A)."
             exit 1
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v7
-        if: steps.config.outputs.ready == 'true'
       - uses: supabase/setup-cli@v3
-        if: steps.config.outputs.ready == 'true'
         with:
           version: 2.121.0
       # No `supabase link` (needs extra token permissions): pooler address + password.
       - name: Find the database address (pooler, session mode)
-        if: steps.config.outputs.ready == 'true'
         run: |
           CODE=$(curl -s -o "$RUNNER_TEMP/pooler.json" -w '%{http_code}' -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/config/database/pooler")
           if [ "$CODE" != "200" ]; then echo "::error::Supabase answered $CODE: $(head -c 300 "$RUNNER_TEMP/pooler.json")"; exit 1; fi
@@ -54,7 +66,6 @@ jobs:
           echo "::add-mask::$ENC"
           echo "DB_URL=postgresql://$DBUSER:$ENC@$HOST:5432/$DBNAME" >> "$GITHUB_ENV"
       - name: Dump production
-        if: steps.config.outputs.ready == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/backup"
           supabase db dump --db-url "$DB_URL" --role-only -f "$RUNNER_TEMP/backup/roles.sql"
@@ -62,10 +73,11 @@ jobs:
           supabase db dump --db-url "$DB_URL" --data-only --use-copy -f "$RUNNER_TEMP/backup/data.sql"
           ls -la "$RUNNER_TEMP/backup"
       - name: Prove the dump restores (fresh local Supabase + data)
-        if: steps.config.outputs.ready == 'true'
         run: |
           supabase start -x studio,imgproxy,realtime,logflare,vector,supavisor,postgres-meta,mailpit,edge-runtime
           DB_URL=$(supabase status -o env | grep '^DB_URL=' | cut -d= -f2- | tr -d '"')
+          # The dump carries production's own mark; drop the local one so it can load.
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "delete from app.deployment"
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "set session_replication_role = replica" -f "$RUNNER_TEMP/backup/data.sql"
           {
             echo "### Restore test"
@@ -74,16 +86,20 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Encrypt (public key only) and keep for 30 days
-        if: steps.config.outputs.ready == 'true'
         run: |
           sudo apt-get install -y -q age
           tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/backup.tar.gz" backup
           age -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/lpu-db-$(date -u +%F).tar.gz.age" "$RUNNER_TEMP/backup.tar.gz"
           rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/backup.tar.gz"
       - uses: actions/upload-artifact@v7
-        if: steps.config.outputs.ready == 'true'
         with:
           name: lpu-db-backup
           path: ${{ runner.temp }}/lpu-db-*.tar.gz.age
           retention-days: 30
           if-no-files-found: error
+      # Only after the dump restored and the encrypted copy is stored.
+      - name: Record the verified backup in production
+        run: |
+          OUT=$(psql "$DB_URL" -v ON_ERROR_STOP=1 -tA -c "update app.deployment set backup_verified_at = now() where environment = 'production' returning 'Production unlocked: verified backup at ' || backup_verified_at")
+          if [ -z "$OUT" ]; then echo "::error::The backed-up database is not marked production. Check SUPABASE_PROJECT_REF in the backup environment."; exit 1; fi
+          echo "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"

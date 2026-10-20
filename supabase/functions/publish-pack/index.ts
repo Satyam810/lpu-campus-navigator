@@ -25,5 +25,12 @@ Deno.serve(async (req) => {
   if (body.action !== undefined && body.action !== 'publish')
     return json(400, { error: 'Unknown action.' });
   const result = await publishPack(deps, { actor: data.user.id });
-  return json(result.ok ? 200 : result.reason === 'invalid' ? 422 : 503, result);
+  const status = result.ok
+    ? 200
+    : result.reason === 'invalid'
+      ? 422
+      : result.reason === 'locked'
+        ? 423
+        : 503;
+  return json(status, result);
 });

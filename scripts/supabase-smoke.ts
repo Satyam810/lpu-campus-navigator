@@ -119,6 +119,10 @@ await check('signed out: tables are refused, health_check works', async () => {
 });
 
 await check('seed synthetic campus and create an admin and a volunteer', async () => {
+  // supabase/seed.sql marks local stacks; repeated here so the smoke test never depends on it.
+  await db.query(
+    `insert into app.deployment (environment) values ('local') on conflict (one_row) do nothing`,
+  );
   await seedFixture(db);
   adminToken = await createUser('admin');
   verifierToken = await createUser('verifier');

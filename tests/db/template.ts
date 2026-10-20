@@ -1,5 +1,6 @@
 /**
- * Builds the migrated test database image (Supabase shim + all migrations) and
+ * Builds the migrated test database image (Supabase shim + all migrations + the
+ * local seed, which marks the database "local") and
  * caches it on disk, keyed by a hash of the shim and migration files, so it is
  * built once per change instead of once per test file.
  */
@@ -11,6 +12,7 @@ import { join } from 'node:path';
 
 const MIGRATIONS = 'supabase/migrations';
 const SHIM = join('tests', 'db', 'supabase-shim.sql');
+const SEED = join('supabase', 'seed.sql');
 const CACHE_DIR = join('node_modules', '.tmp', 'pglite');
 
 function sources(): { name: string; sql: string }[] {
@@ -20,6 +22,7 @@ function sources(): { name: string; sql: string }[] {
       .filter((f) => f.endsWith('.sql'))
       .sort()
       .map((f) => ({ name: f, sql: readFileSync(join(MIGRATIONS, f), 'utf8') })),
+    { name: 'seed.sql', sql: readFileSync(SEED, 'utf8') },
   ];
 }
 

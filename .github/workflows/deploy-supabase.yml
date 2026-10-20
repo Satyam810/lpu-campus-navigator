@@ -98,6 +98,20 @@ jobs:
           echo "Database host: $HOST"
       - name: Apply migrations
         run: supabase db push --db-url "$DB_URL"
+      # Each database says what it is. Production refuses publishes and imports
+      # until the backup workflow records a verified backup (migration 0900).
+      - name: Mark the database (never changes an existing mark)
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c "insert into app.deployment (environment) values ('$TARGET') on conflict (one_row) do nothing"
+          set -- $(psql "$DB_URL" -v ON_ERROR_STOP=1 -tA -F ' ' -c "select environment, coalesce(to_char(backup_verified_at, 'YYYY-MM-DD'), 'none') from app.deployment")
+          if [ "$1" != "$TARGET" ]; then
+            echo "::error::This database is marked '$1' but this deploy targets '$TARGET'. Check SUPABASE_PROJECT_REF in the $TARGET environment."
+            exit 1
+          fi
+          echo "Marked: $1. Verified backup: $2."
+          if [ "$TARGET" = production ] && [ "$2" = none ]; then
+            echo "::notice::Production is locked for publish and import until backups are set up (runbook step A) and one backup + restore test succeeds."
+          fi
       - name: Deploy Edge Functions
         run: |
           npm run build:functions

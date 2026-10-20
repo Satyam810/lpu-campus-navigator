@@ -81,7 +81,7 @@ for your approval). Create environment `backup` (no required reviewers) with:
 
 ### 3d. Backup encryption key (only you can open backups)
 1. Download `age` for Windows from https://github.com/FiloSottile/age/releases
-   (file `age-v…-windows-amd64.zip`), unzip it into a folder like `C:	oolsge`.
+   (file `age-v…-windows-amd64.zip`), unzip it into a folder like `C:\tools\age`.
 2. In that folder, run `age-keygen -o lpu-backup-key.txt`. It prints a line
    starting with `Public key: age1…`.
 3. The `age1…` public key goes in GitHub: environment `backup` → variable
@@ -90,6 +90,13 @@ for your approval). Create environment `backup` (no required reviewers) with:
    password manager (entry "LPU backup private key"), then **delete the file**.
    Never put this line in the repo, chat, or GitHub. Without it, backups can't be
    opened, so keep a second offline copy (e.g. printed and stored safely).
+5. Turn the backup on: GitHub repo → **Settings** → **Secrets and variables** →
+   **Actions** → **Variables** tab → **New repository variable** →
+   name `BACKUP_ENABLED`, value `true`. (Until this exists, the nightly run just
+   says "Backup not configured yet" and succeeds.)
+6. Run it once by hand: **Actions** → **Nightly backup** → **Run workflow**. When it
+   is green, its summary ends with "Production unlocked: verified backup at …".
+   Only then can campus data be published or imported into production.
 
 ### 3e. Public values for the hourly health check
 GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables**

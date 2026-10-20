@@ -4,6 +4,7 @@
  *   DATABASE_URL  pooler URL (session mode, no password in it)
  *   PGPASSWORD    the database password (GitHub secret; never printed)
  *   PROJECT_URL   https://<ref>.supabase.co
+ *   TARGET        staging | production (optional: the expected database mark)
  */
 import { readdirSync } from 'node:fs';
 import postgres from 'postgres';
@@ -77,6 +78,21 @@ await check('health_check works for the signed-out role', async () => {
   });
   expect(rows[0]?.r.ok === true, 'health_check did not return ok');
   return `live pack version: ${rows[0]?.r.liveVersion ?? 'none yet'}`;
+});
+
+await check('database is marked and the production guard is on', async () => {
+  const [mark] = await sql<
+    { environment: string; verified: string | null }[]
+  >`select environment, to_char(backup_verified_at, 'YYYY-MM-DD') verified from app.deployment`;
+  expect(mark, 'no mark in app.deployment (campus writes are refused until it is marked)');
+  const target = process.env.TARGET;
+  expect(!target || mark.environment === target, `marked ${mark.environment}, expected ${target}`);
+  const [guards] = await sql<
+    { n: number }[]
+  >`select count(*)::int n from pg_trigger where tgname = 'production_guard'`;
+  expect(guards?.n === 14, `${guards?.n ?? 0} of 14 guard triggers present`);
+  const locked = mark.environment === 'production' && !mark.verified;
+  return `${mark.environment}; ${locked ? 'LOCKED until a backup + restore test succeeds' : mark.verified ? `backup verified ${mark.verified}` : 'no backup needed'}`;
 });
 
 await check('packs storage bucket exists and is public', async () => {

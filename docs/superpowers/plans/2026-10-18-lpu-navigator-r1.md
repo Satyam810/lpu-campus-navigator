@@ -92,4 +92,4 @@ Done when: all gates run in CI and `docs/test-reports/` records the first result
 
 ## R1 release gate
 
-Real LPU data imported and the gates plus top destinations verified on the ground; search eval ≥ 95% on ≥ 100 real queries; route suite green; offline, privacy and RLS tests green; rollback tested on staging; real-phone check recorded. Do not call R1 production-ready until each item is measured.
+Real LPU data imported and the gates plus top destinations verified on the ground; search eval ≥ 95% on ≥ 100 real queries; route suite green; offline, privacy and RLS tests green; rollback tested on staging; real-phone check recorded; backup set up (runbook step A) and one backup + restore test green before the first production data (the database refuses production publishes and imports until then). Do not call R1 production-ready until each item is measured.

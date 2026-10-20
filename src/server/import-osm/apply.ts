@@ -86,6 +86,8 @@ export async function readExistingRecords(sql: SqlClient): Promise<ExistingRecor
 
 /** Applies the plan. Call inside a transaction. */
 export async function applyImportPlan(sql: SqlClient, plan: ImportPlan): Promise<void> {
+  // Refuses with a clear reason on a locked production database (migration 0900).
+  await sql.query('select app.assert_campus_writes_allowed()');
   await sql.query(`select set_config('app.importing', 'on', true)`);
 
   for (const insert of plan.inserts) {

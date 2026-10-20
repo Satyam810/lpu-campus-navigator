@@ -56,7 +56,7 @@ export type PublishResult =
       warnings: ValidationIssue[];
     }
   | { ok: false; reason: 'invalid'; errors: ValidationIssue[] }
-  | { ok: false; reason: 'storage_failed' | 'conflict'; message: string };
+  | { ok: false; reason: 'storage_failed' | 'conflict' | 'locked'; message: string };
 
 export type RollbackResult =
   | { ok: true; version: number }
@@ -76,6 +76,14 @@ export async function canPublish(sql: SqlClient, userId: string): Promise<boolea
     [userId],
   );
   return rows[0]?.role === 'publisher' || rows[0]?.role === 'admin';
+}
+
+/** Null when this database accepts campus data and publishes, otherwise why not. */
+export async function campusWritesBlocked(sql: SqlClient): Promise<string | null> {
+  const { rows } = await sql.query<{ reason: string | null }>(
+    'select app.campus_writes_blocked() as reason',
+  );
+  return rows[0]?.reason ?? null;
 }
 
 function manifestBytes(manifest: PackManifest): Uint8Array {
@@ -109,6 +117,11 @@ export async function publishPack(
   deps: PublishDeps,
   { actor }: { actor: string | null },
 ): Promise<PublishResult> {
+  // Production stays locked until backups work (migration 0900). Checked first, so
+  // nothing is uploaded; the database triggers enforce it again inside the transaction.
+  const blocked = await campusWritesBlocked(deps.db);
+  if (blocked) return { ok: false, reason: 'locked', message: blocked };
+
   const now = deps.now();
   const { rows } = await deps.db.query<{ next: number }>(
     'select coalesce(max(version), 0) + 1 as next from public.pack_versions',

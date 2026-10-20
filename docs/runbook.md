@@ -10,6 +10,15 @@ Owner: Satyam. Keep this page short; details live in `docs/setup/` and `docs/dec
 
 When the token expires, deploys and backups fail with HTTP 401/403 and GitHub emails you.
 
+## Before the first production data: set up backup (step A)
+
+Production is **locked** for publish and import until backups work. The database
+itself refuses (staging is not affected). To unlock, do
+`docs/setup/02-supabase.md` steps 3c and 3d (environment `backup`, age key,
+`BACKUP_ENABLED=true`), then run **Actions → Nightly backup** by hand once. Its
+summary must end with "Production unlocked: verified backup at …". Until then the
+nightly run says "Backup not configured yet" and stays green.
+
 ## Everyday tasks
 
 - **Deploy to staging:** merge a PR into `main` (automatic), or add the `deploy:staging` label to an open PR.
@@ -26,6 +35,7 @@ When the token expires, deploys and backups fail with HTTP 401/403 and GitHub em
 | Supabase project paused | Supabase dashboard → project → **Restore**. Then check why the hourly health check stopped. |
 | Users see old campus data | Check `/packs/pack-manifest.json` on the site; roll back or republish. |
 | Bad publish | Roll back to the previous version (one call); the old pack file is kept. |
+| Publish/import says "Production is locked until backups are set up" | Expected before step A: do the section above. After step A, check the last Nightly backup run. |
 | Lost data | Restore the latest nightly backup (Actions → Nightly backup → artifact) with your age private key. |
 
 ## Restore a backup (practice once per release)
