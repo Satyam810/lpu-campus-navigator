@@ -70,6 +70,7 @@ export function gridCampus({
   const entrances: CampusPack['entrances'] = [
     {
       id: 'en-grid-gate',
+      name: 'Fixture Grid Gate',
       buildingId: null,
       nodeId: gridNodeId(0, 0),
       point: gridPoint(0, 0),

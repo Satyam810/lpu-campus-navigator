@@ -11,6 +11,7 @@ export default tseslint.config(
       'playwright-report',
       'test-results',
       'tests/fixtures/boundaries/**',
+      'supabase/functions/_shared/server.bundle.js',
     ],
   },
   js.configs.recommended,

@@ -1,0 +1,33 @@
+name: Health check
+
+# Every hour: queries each Supabase project's database (keeps free projects
+# from pausing) and checks the live manifest, pack checksum and cache headers.
+# Hourly, not every 30 min: the free plan for private repos has 2,000 Actions
+# minutes/month and each run bills at least 1 minute (see docs/decisions.md).
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run health
+        env:
+          STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ vars.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_SITE_URL: ${{ vars.STAGING_SITE_URL }}
+          PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
+          PRODUCTION_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PRODUCTION_SUPABASE_PUBLISHABLE_KEY }}
+          PRODUCTION_SITE_URL: ${{ vars.PRODUCTION_SITE_URL }}

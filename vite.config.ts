@@ -22,7 +22,30 @@ export default defineConfig({
         test: {
           name: 'core',
           environment: 'node',
-          include: ['src/core/**/*.test.ts', 'tests/unit/**/*.test.ts'],
+          include: ['src/core/**/*.test.ts', 'src/server/**/*.test.ts', 'tests/unit/**/*.test.ts'],
+          exclude: ['**/*.perf.test.ts'],
+        },
+      },
+      {
+        // Speed budgets (spec §10/§12). Run on their own: parallel CPU-heavy tests would distort timings.
+        test: {
+          name: 'perf',
+          environment: 'node',
+          include: ['src/**/*.perf.test.ts'],
+          fileParallelism: false,
+          testTimeout: 120_000,
+        },
+      },
+      {
+        // Database migrations and security policies, in PGlite (real Postgres in Node).
+        test: {
+          name: 'db',
+          environment: 'node',
+          include: ['tests/db/**/*.test.ts'],
+          globalSetup: ['./tests/db/global-setup.ts'],
+          // Building the migrated database image under full parallel load can take a while.
+          testTimeout: 120_000,
+          hookTimeout: 180_000,
         },
       },
       {

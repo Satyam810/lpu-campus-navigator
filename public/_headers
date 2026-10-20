@@ -1,6 +1,8 @@
 # Cloudflare Pages response headers.
 # Cache values must match src/core/pack/cache-policy.ts (tests/unit/headers.test.ts checks this).
 # Never put Cache-Control on /* : Cloudflare merges matching rules into every file.
+# /packs/* is served by a Pages Function (functions/packs), which sets these same headers
+# itself; the /packs rules below are kept as a backstop for any static copy.
 
 /*
   X-Content-Type-Options: nosniff

@@ -13,7 +13,7 @@ import { connectedComponents, reachableFrom } from '../graph/graph';
 import { STALE_AFTER_DAYS } from '../hours/hours';
 import { matchRoomNumber, parseRoomTemplate } from '../pack/room-format';
 import { campusPackSchema, type CampusPack } from '../pack/schema';
-import { adjacencyOf, destinationsOf, mainGates } from './network';
+import { adjacencyOf, destinationsOf, isVisitorGate, mainGates, walksThrough } from './network';
 
 /** Spec §12: campus pack ≤ 1.5 MB gzipped. */
 export const PACK_SIZE_BUDGET_BYTES = 1.5 * 1024 * 1024;
@@ -37,7 +37,7 @@ export type ErrorCode =
   | 'building_without_entrance'
   | 'no_main_gate'
   | 'main_gate_not_a_gate'
-  | 'main_gate_not_public'
+  | 'main_gate_not_for_visitors'
   | 'disconnected_walkways'
   | 'unreachable_destination'
   | 'invalid_schedule'
@@ -50,7 +50,8 @@ export type WarningCode =
   | 'duplicate_location'
   | 'disputed_item'
   | 'stale_schedule'
-  | 'entrance_far_from_node';
+  | 'entrance_far_from_node'
+  | 'gate_without_name';
 
 export type EntityType =
   | 'building'
@@ -360,13 +361,18 @@ function checkEntrancesAndGates(pack: CampusPack, error: ErrorFn, warn: WarnFn) 
     const entrances = pack.entrances.filter((e) => e.buildingId === b.id);
     if (entrances.length === 0) {
       error('building_without_entrance', `Building "${b.id}" has no entrance.`, 'building', b.id);
-    } else if (!entrances.some((e) => e.access === 'public')) {
+    } else if (!entrances.some((e) => e.access === 'public' && walksThrough(e))) {
       warn(
         'building_without_public_entrance',
         `Building "${b.id}" has no public entrance; it can't be routed to.`,
         'building',
         b.id,
       );
+    }
+  }
+  for (const e of pack.entrances) {
+    if (e.kind === 'gate' && e.name === undefined) {
+      warn('gate_without_name', `Gate "${e.id}" has no name (e.g. "Gate 1").`, 'entrance', e.id);
     }
   }
   if (pack.mainGates.length === 0)
@@ -386,14 +392,19 @@ function checkEntrancesAndGates(pack: CampusPack, error: ErrorFn, warn: WarnFn) 
         'entrance',
         id,
       );
-    } else if (gate.access !== 'public') {
-      error('main_gate_not_public', `Main gate "${id}" must be public.`, 'entrance', id);
+    } else if (!isVisitorGate(gate)) {
+      error(
+        'main_gate_not_for_visitors',
+        `Main gate "${id}" must be a gate visitors may walk through (access public, not vehicles-only).`,
+        'entrance',
+        id,
+      );
     }
   }
 }
 
 function checkNetwork(pack: CampusPack, error: ErrorFn) {
-  const gates = mainGates(pack).filter((g) => g.access === 'public');
+  const gates = mainGates(pack).filter(isVisitorGate);
   const allowed = new Set(pack.allowedIslands);
   const components = connectedComponents(
     pack.pathNodes.map((n) => n.id),

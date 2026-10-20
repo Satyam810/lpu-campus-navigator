@@ -1,0 +1,16 @@
+#!/bin/sh
+# Pre-push gate (installed by `npm install` via core.hooksPath).
+# 1. main only changes through pull requests with green CI.
+# 2. Nothing is pushed unless every local check passes (same checks as CI, except E2E).
+set -e
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: direct pushes to main are blocked. Push a branch and open a pull request." >&2
+    exit 1
+  fi
+done
+
+echo "pre-push: running format, lint, type-check, boundaries, tests with coverage, build..."
+npm run ci
+echo "pre-push: all checks passed."

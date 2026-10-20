@@ -3,7 +3,7 @@
  * (and later routing).
  */
 import { buildAdjacency, type Adjacency } from '../graph/graph';
-import type { CampusPack, PathEdge } from '../pack/schema';
+import type { CampusPack, Entrance, PathEdge } from '../pack/schema';
 
 /** A place someone can be routed to, and the walkway nodes where directions may end. */
 export interface Destination {
@@ -24,7 +24,7 @@ export function destinationsOf(pack: CampusPack): Destination[] {
       type: 'building' as const,
       id: b.id,
       targetNodes: pack.entrances
-        .filter((e) => e.buildingId === b.id && e.access === 'public')
+        .filter((e) => e.buildingId === b.id && e.access === 'public' && walksThrough(e))
         .map((e) => e.nodeId),
     }))
     .filter((d) => d.targetNodes.length > 0);
@@ -33,6 +33,13 @@ export function destinationsOf(pack: CampusPack): Destination[] {
     .map((p) => ({ type: 'place' as const, id: p.id, targetNodes: [p.nodeId as string] }));
   return [...buildings, ...places];
 }
+
+/** People can walk through it (it is not a vehicles-only entrance). */
+export const walksThrough = (e: Entrance) => e.vehicleAccess !== 'only';
+
+/** "Main gate" means a gate visitors may walk through: public and not vehicles-only. */
+export const isVisitorGate = (e: Entrance) =>
+  e.kind === 'gate' && e.access === 'public' && walksThrough(e);
 
 /** The entrances listed in `pack.mainGates` (unknown ids are skipped; validation reports them). */
 export function mainGates(pack: CampusPack) {

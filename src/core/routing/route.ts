@@ -17,6 +17,7 @@
 import { distanceM, type LngLat } from '../geo/distance';
 import { getHoursStatus, type HoursStatus } from '../hours/hours';
 import type { Closure, Entrance, PathEdge } from '../pack/schema';
+import { walksThrough } from '../validate/network';
 import { closureKey, type RoutingGraph } from './graph';
 import { MinHeap } from './heap';
 
@@ -213,7 +214,7 @@ export function planRoute(graph: RoutingGraph, request: RouteRequest): RouteResu
     const building = pack.buildings.find((b) => b.id === buildingId);
     if (!building) return { ok: false, reason: 'unknown_destination' };
     const publicEntrances = (graph.entrancesByBuilding.get(building.id) ?? []).filter(
-      (e) => e.access === 'public',
+      (e) => e.access === 'public' && walksThrough(e),
     );
     if (publicEntrances.length === 0) return { ok: false, reason: 'no_public_entrance' };
     const buildingState = stateOf(building.scheduleId, [closureKey('building', building.id)]);

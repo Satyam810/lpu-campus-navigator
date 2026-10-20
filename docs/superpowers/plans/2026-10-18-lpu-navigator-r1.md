@@ -70,11 +70,13 @@ Done when: routes go to the best usable entrance, respect access and reliable cl
 > **Verified:** 290+ core unit tests green; core coverage ~98% statements, ~92% branches. Routing: best usable public entrance, access rules, confirmed closures, reliable hours avoided but never blocking alone, every failure reason tested; A* equals a reference Dijkstra on a 5,041-node grid; **median ~1 ms, p95 ~4 ms per route** (budget 20 ms, measured in Node on the dev machine; phone check in M7). Search: block, room (confirmed LPU format, including "34201" and "b34-201"), names, Hindi names, aliases, dictionary/Hinglish, categories, prefixes, typos, messy input; every result states where directions end; **median ~0.5 ms, p95 ~4 ms on 2,000 items** (budget 50 ms). Planted-bug checks confirmed the A* and ranking tests catch real mistakes. Not yet: real-data search evaluation (M7), field-tuned snap/arrival distances, Hindi and real nicknames (data).
 
 
-**M4 — Backend**
+**M4 — Backend** 🟡 **Code complete 2026-10-19; staging verification waits for Satyam's accounts** (PR #2)
 Prerequisite (Satyam): turn on two-factor login on Cloudflare, and create the Supabase staging project with 2FA.
 Schema, RLS, roles, volunteer verification rules (two agreeing confirmations → verified; conflict → disputed), anonymous search stats, non-destructive OSM import, atomic publish and rollback.
 Also: health check (scheduled manifest + pack check) and nightly backup with a tested restore (moved here from M7, 2026-10-18).
 Done when: automated policy tests prove who can and can't do what; import never overwrites manual fixes or verified rows; a publish with validation errors changes nothing; manifest uploads use `no-cache` and pack uploads are immutable.
+> **Verified so far:** 92 database tests in PGlite (Postgres 17 + PostGIS): RLS for every role, verification rules, import (never overwrites locked or verified rows, never deletes), publish (invalid data changes nothing; manifest failure rolls back), rollback, health_check and metrics permissions. Planted security holes and a skipped validation were caught. **11/11 end-to-end checks on a real Supabase stack in CI** (migrations + RLS on the real platform, anon refused, volunteer 403, no-login 401, publish v1, loader reads it, invalid publish 422 with nothing changed, v2 then rollback to v1, stats, health check). Branch preview on Cloudflare passes 13/13 live checks with the new /packs function. **Still to verify after setup:** deploy to the staging project, health check against real projects, first nightly backup + restore, branch protection, and the OSM boundary review before any real import.
+
 
 **M5 — The app**
 Design system first (tokens + component kit), then: map with 3D buildings (2D toggle, auto-2D on weak phones, basemap fallback), search, place card, start choice (GPS dot with accuracy, tap on map, QR `/q/:code`), route preview, first-open welcome with permission priming, offline PWA, install prompt, About/privacy page with "independent student project" notice, one-tap feedback link, social preview image.
@@ -90,4 +92,4 @@ Done when: all gates run in CI and `docs/test-reports/` records the first result
 
 ## R1 release gate
 
-Real LPU data imported and the gates plus top destinations verified on the ground; search eval ≥ 95% on ≥ 100 real queries; route suite green; offline, privacy and RLS tests green; rollback tested on staging; real-phone check recorded. Do not call R1 production-ready until each item is measured.
+Real LPU data imported and the gates plus top destinations verified on the ground; search eval ≥ 95% on ≥ 100 real queries; route suite green; offline, privacy and RLS tests green; rollback tested on staging; real-phone check recorded; backup set up (runbook step A) and one backup + restore test green before the first production data (the database refuses production publishes and imports until then). Do not call R1 production-ready until each item is measured.

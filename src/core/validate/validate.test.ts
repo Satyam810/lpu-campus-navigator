@@ -165,9 +165,19 @@ describe('validatePack: errors (block publishing, spec §11)', () => {
     ).not.toContain('unreachable_destination');
   });
 
-  it('a main gate that is not public', () => {
+  it('a main gate that only vehicles may use (visitors cannot walk through)', () => {
+    const report = run(mutate((p) => (p.entrances[0]!.vehicleAccess = 'only')));
+    expect(errorCodes(report)).toContain('main_gate_not_for_visitors');
+  });
+
+  it('a main gate that also lets vehicles through is fine', () => {
+    const report = run(mutate((p) => (p.entrances[0]!.vehicleAccess = 'allowed')));
+    expect(errorCodes(report)).not.toContain('main_gate_not_for_visitors');
+  });
+
+  it('a main gate that visitors may not walk through (students or staff only)', () => {
     const report = run(mutate((p) => (p.entrances[0]!.access = 'staff')));
-    expect(errorCodes(report)).toContain('main_gate_not_public');
+    expect(errorCodes(report)).toContain('main_gate_not_for_visitors');
   });
 
   it('a disconnected walkway island that was not explicitly allowed', () => {
@@ -247,6 +257,11 @@ describe('validatePack: errors (block publishing, spec §11)', () => {
 });
 
 describe('validatePack: warnings (data quality, spec §7)', () => {
+  it('a gate without a name (people ask for gates by name)', () => {
+    const report = run(mutate((p) => delete p.entrances[1]!.name));
+    expect(warningCodes(report)).toContain('gate_without_name');
+  });
+
   it('a building with no public entrance', () => {
     const report = run(
       mutate((p) =>

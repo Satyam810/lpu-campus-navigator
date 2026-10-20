@@ -1,0 +1,52 @@
+name: Supabase
+
+# Starts a real, local Supabase stack (Docker) and runs the end-to-end smoke
+# test: migrations and RLS on the real platform, Edge Functions, publish,
+# rollback, stats and the health check. Uses only local development keys.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  real-stack:
+    name: Real Supabase stack (end to end)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.121.0
+      - name: Bundle server code for Edge Functions
+        run: npm run build:functions
+      - name: Start Supabase (applies all migrations)
+        run: supabase start -x studio,imgproxy,realtime,logflare,vector,supavisor,postgres-meta,mailpit
+      - name: Serve Edge Functions
+        run: |
+          supabase functions serve > "$RUNNER_TEMP/functions.log" 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:54321/functions/v1/record-stats -d '{}' || true)
+            if [ "$code" = "400" ]; then echo "functions ready"; break; fi
+            sleep 2
+          done
+      - name: End-to-end smoke test
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          set -a; . "$RUNNER_TEMP/supabase.env"; set +a
+          npm run test:supabase
+      - name: Edge Function logs (on failure)
+        if: failure()
+        run: cat "$RUNNER_TEMP/functions.log" || true

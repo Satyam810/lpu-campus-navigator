@@ -50,7 +50,8 @@ describe('routing on a ~5,000-node campus (spec §10)', () => {
     return { from, building };
   });
 
-  it('A* finds the same shortest walking time as a reference Dijkstra', () => {
+  // The reference is deliberately simple (slow, O(n²)); it gets its own generous time limit.
+  it('A* finds the same shortest walking time as a reference Dijkstra', { timeout: 60_000 }, () => {
     for (const { from, building } of trips.slice(0, 15)) {
       const r = planRoute(graph, {
         start: { kind: 'node', nodeId: from },
