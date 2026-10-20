@@ -1,0 +1,68 @@
+/* The sheet's heights are relative to this box (container query units). */
+.host {
+  position: relative;
+  container-type: size;
+  overflow: hidden;
+}
+
+.sheet {
+  --top-gap: 64px;
+  --snap-h: min(132px, 30cqh);
+
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  height: calc(100cqh - var(--top-gap));
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: var(--color-surface);
+  box-shadow: var(--elevation-sheet);
+  color: var(--color-text);
+  transform: translateY(calc(100% - var(--snap-h) - var(--drag-up, 0px)));
+  transition: transform var(--motion-slow) var(--ease-out);
+  will-change: transform;
+}
+
+.sheet[data-snap='half'] {
+  --snap-h: 52cqh;
+}
+
+.sheet[data-snap='full'] {
+  --snap-h: calc(100cqh - var(--top-gap));
+}
+
+.sheet[data-dragging] {
+  transition: none;
+}
+
+/* A wide, flat tab to grab: the whole top strip is the touch target. */
+.handle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip {
+  width: 2.75rem;
+  height: 0.3125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-uncertain);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-4) var(--space-5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

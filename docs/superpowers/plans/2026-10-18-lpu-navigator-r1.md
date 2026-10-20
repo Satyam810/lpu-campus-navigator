@@ -82,9 +82,20 @@ Done when: automated policy tests prove who can and can't do what; import never 
 > (b) **Real LPU import**: waits for Satyam's manual boundary file (`lpu-boundary-manual.geojson`), his review of the rendered map, then a dry run summary and his go-ahead.
 
 
-**M5 — The app**
-Design system first (tokens + component kit), then: map with 3D buildings (2D toggle, auto-2D on weak phones, basemap fallback), search, place card, start choice (GPS dot with accuracy, tap on map, QR `/q/:code`), route preview, first-open welcome with permission priming, offline PWA, install prompt, About/privacy page with "independent student project" notice, one-tap feedback link, social preview image.
-Done when: E2E tests on a mobile viewport cover: search → route; location denied → still get a route; unknown QR code → friendly notice; offline after reload still works; no request contains the user's coordinates; no tile request goes to a third party while viewing campus. A static campus placeholder shows while MapLibre loads. About page states ODbL for the campus pack and the trust disclaimer.
+**M5 — The app** (split 2026-10-20 at Satyam's request; review on his phone after M5a)
+
+**M5a — Design kit, map, search, place card**
+1. Design kit first: tokens (light, dark, and a high-contrast "sunlight" theme) and the component kit (block plate, buttons, search field, chips, badges, result row, bottom sheet, toast, skeleton, map controls, line samples). A hidden kit page (`/kit`) on the preview. **Satyam reviews it (preview link + phone-size screenshots in light, dark and sunlight, with measured contrast ratios) before the map screen is built.**
+2. Map screen: static campus placeholder while MapLibre loads, 3D buildings with 2D toggle (auto-2D on weak phones), self-hosted campus basemap, fallback when the map can't load. Staging preview shows a demo campus labelled "Demo data, not LPU"; production shows "Campus data isn't available yet" until real data is published.
+3. Search: as-you-type results, block/room numbers, names, aliases, typos; each result says where directions end; unverified results say "approximate".
+4. Place card: bottom sheet with name, block, open/closed now (India time), entrances, certainty, Directions button (route itself arrives in M5b).
+5. Anonymous search statistics wired to `record-stats` through our own origin (`app_open`, `search`, `search_no_result`, `search_result_tap`): never location, never user identity, no IDs or cookies; no-result terms are cleaned server-side (decisions log 2026-10-19).
+Done when: E2E on a mobile viewport covers search → place card, empty and offline-unavailable states; no request contains coordinates or a user identifier; no tile request goes to a third party; contrast ratios of the kit meet WCAG AA (sunlight theme AAA for text); initial JS < 300 KB gzipped with MapLibre lazy-loaded.
+
+**M5b — Start point, route, offline, polish**
+Start choice: GPS dot with honest accuracy; **if accuracy is worse than ~30 m, the app suggests "Tap your spot on the map or scan a QR board" instead of only showing a big circle**; tap on map; QR `/q/:code`. Route preview, first-open welcome with permission priming, offline PWA, install prompt (after a successful search), About/privacy page with "independent student project" notice, social preview image.
+Feedback: one-tap link to a Google Form Satyam creates (URL set as a build variable). It opens as a plain link: nothing is pre-filled or sent automatically (no location, no identity, no search history).
+Done when: E2E tests on a mobile viewport cover: search → route; location denied → still get a route; poor GPS accuracy → the tap/QR suggestion; unknown QR code → friendly notice; offline after reload still works; no request contains the user's coordinates; no tile request goes to a third party while viewing campus. About page states ODbL for the campus pack and the trust disclaimer.
 
 **M6 — Verification and admin**
 Verify mode (zones, ✅/✏️/❌, photo with EXIF stripped), review screen for disputed items, read-only data-quality view, publish UI with change summary and rollback, printable QR boards.

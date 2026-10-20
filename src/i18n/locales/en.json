@@ -9,5 +9,22 @@
   "trust": {
     "label": "About this app",
     "text": "Independent student project, not an official LPU service. Directions may be wrong: follow signs on campus and ask staff if unsure."
+  },
+  "ui": {
+    "plate": {
+      "label": "Block {{number}}",
+      "approximate": "Block {{number}}, location approximate"
+    },
+    "certainty": {
+      "verified": "Verified",
+      "approximate": "Approximate"
+    },
+    "search": {
+      "clear": "Clear search"
+    },
+    "sheet": {
+      "more": "Show more",
+      "less": "Show less"
+    }
   }
 }

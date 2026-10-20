@@ -1,0 +1,23 @@
+.sample {
+  display: block;
+  width: 4rem;
+  height: 1rem;
+  overflow: visible;
+}
+
+.casing {
+  stroke: var(--color-route-casing);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.route {
+  stroke: var(--color-route);
+  stroke-width: 5;
+  stroke-linecap: butt;
+}
+
+.path {
+  stroke: var(--color-line-uncertain);
+  stroke-width: 2.5;
+}
