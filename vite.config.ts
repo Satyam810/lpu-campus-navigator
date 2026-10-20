@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
+  // MapLibre's worker is an ES module.
+  worker: { format: 'es' },
   build: {
     target: 'es2022',
     sourcemap: 'hidden', // generated for error tracking, not linked from the served JS

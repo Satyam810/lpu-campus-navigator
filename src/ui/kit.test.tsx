@@ -8,10 +8,11 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18n } from '../i18n';
 import { BlockPlate } from './BlockPlate/BlockPlate';
-import { BottomSheet, nextSnap } from './BottomSheet/BottomSheet';
+import { BottomSheet, nextSnap, springStep } from './BottomSheet/BottomSheet';
 import { Button, IconButton } from './Button/Button';
 import { CertaintyBadge, OpenStatus } from './Badge/Badge';
 import { Chip } from './Chip/Chip';
+import { FingerpostBlade } from './FingerpostBlade/FingerpostBlade';
 import { LineSample } from './LineSample/LineSample';
 import { ResultRow } from './ResultRow/ResultRow';
 import { SearchField } from './SearchField/SearchField';
@@ -77,6 +78,64 @@ describe('Button and IconButton', () => {
     expect(button).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('Button loading state', () => {
+  it('is busy and does nothing while loading, keeping its name for screen readers', async () => {
+    const onClick = vi.fn();
+    render(
+      <Button onClick={onClick} loading>
+        Directions
+      </Button>,
+    );
+    const button = screen.getByRole('button', { name: 'Directions' });
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('FingerpostBlade', () => {
+  it('names the way in and its walking minutes, and picks it on tap', async () => {
+    const onPick = vi.fn();
+    render(
+      <FingerpostBlade
+        name="Main entrance"
+        detail="South side"
+        minutes={4}
+        certainty="verified"
+        best
+        onPick={onPick}
+      />,
+    );
+    const blade = screen.getByRole('button', { name: /Main entrance.*4 min walk/ });
+    expect(blade).toHaveAttribute('data-certainty', 'verified');
+    expect(blade).toHaveTextContent('4');
+    await userEvent.click(blade);
+    expect(onPick).toHaveBeenCalledOnce();
+  });
+
+  it('an approximate way in is dashed and says so', () => {
+    render(
+      <FingerpostBlade
+        name="East entrance"
+        minutes={6}
+        certainty="approximate"
+        onPick={() => {}}
+      />,
+    );
+    const blade = screen.getByRole('button', { name: /East entrance/ });
+    expect(blade).toHaveAttribute('data-certainty', 'approximate');
+    expect(blade).toHaveTextContent('Approximate');
+  });
+
+  it('shows a skeleton while the walking time is worked out', () => {
+    render(<FingerpostBlade name="Main entrance" certainty="verified" loading onPick={() => {}} />);
+    expect(screen.getByRole('button', { name: /Main entrance/ })).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
   });
 });
 
@@ -235,6 +294,27 @@ describe('BottomSheet', () => {
     expect(nextSnap('half', 20, 0.9, heights)).toBe('full'); // short fast flick up
     expect(nextSnap('half', -20, -0.9, heights)).toBe('peek');
     expect(nextSnap('full', 50, 0.9, heights)).toBe('full'); // already at the top
+  });
+});
+
+describe('sheet spring', () => {
+  it('settles on its target within about 350 ms without overshooting much', () => {
+    let s = { x: 120, v: 0 };
+    let t = 0;
+    let max = 0;
+    while (t < 0.35) {
+      s = springStep(s, 420, 1 / 60);
+      max = Math.max(max, s.x);
+      t += 1 / 60;
+    }
+    expect(Math.abs(s.x - 420)).toBeLessThan(2);
+    expect(max).toBeLessThan(420 + 6); // no visible bounce
+  });
+
+  it('carries the flick: an upward release speed gets there sooner', () => {
+    const still = springStep({ x: 120, v: 0 }, 420, 0.05);
+    const flicked = springStep({ x: 120, v: 1500 }, 420, 0.05);
+    expect(flicked.x).toBeGreaterThan(still.x);
   });
 });
 

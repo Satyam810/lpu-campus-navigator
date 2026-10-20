@@ -5,3 +5,5 @@
 # Never add a catch-all (/*): missing files under /packs, /tiles and /assets must stay real 404s.
 /q/* / 200
 /kit / 200
+/prototype / 200
+/kit/specs / 200

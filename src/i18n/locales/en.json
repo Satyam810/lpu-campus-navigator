@@ -25,6 +25,121 @@
     "sheet": {
       "more": "Show more",
       "less": "Show less"
+    },
+    "blade": {
+      "minutes": "{{count}} min walk",
+      "min": "min",
+      "unknown": "Time not known",
+      "best": "Shortest",
+      "walk": "walk"
+    }
+  },
+  "proto": {
+    "title": "Prototype",
+    "sample": "Sample data",
+    "sampleNote": "Made-up campus for trying the app. Not LPU.",
+    "loadingMap": "Loading the campus map",
+    "noMap": "This phone can't draw the 3D map. Search and directions still work.",
+    "search": {
+      "open": "Search blocks, rooms and places",
+      "placeholder": "Block, room or place",
+      "label": "Search blocks, rooms and places",
+      "back": "Close search",
+      "recent": "Recent",
+      "suggested": "Try",
+      "results": "Results",
+      "none": "Nothing found for “{{query}}”. Try a block number like 34, or a room like 34-201.",
+      "didYouMean": "Did you mean",
+      "category": "{{category}} on this campus",
+      "room": "Room {{room}}",
+      "endsMain": "Directions go to the {{building}} main entrance",
+      "endsOther": "Directions go to the nearest {{building}} entrance"
+    },
+    "chips": {
+      "label": "Show on the map",
+      "blocks": "Blocks",
+      "food": "Food",
+      "hostels": "Hostels",
+      "gates": "Gates",
+      "offices": "Offices"
+    },
+    "controls": {
+      "pitch3d": "3D buildings",
+      "recentre": "Show where I am"
+    },
+    "category": {
+      "academic": "Academic block",
+      "office": "Offices",
+      "hostel": "Hostel",
+      "library": "Library",
+      "food": "Food",
+      "admissions": "Office",
+      "atm": "ATM",
+      "gate": "Campus gate"
+    },
+    "place": {
+      "close": "Close",
+      "directions": "Directions",
+      "inBuilding": "In {{building}}, floor {{floor}}",
+      "inBuildingGround": "In {{building}}, ground floor",
+      "waysIn": "Ways in",
+      "pickHint": "Tap a way in to get directions to it.",
+      "noWaysIn": "No entrance visitors can use is known yet.",
+      "room": "Room {{room}} is on floor {{floor}}. Directions end at the entrance.",
+      "endsEntrance": "Directions end at the entrance, not at the room.",
+      "endsPlace": "Directions end here.",
+      "floors": "{{count}} floors",
+      "share": "Share",
+      "report": "Report a problem",
+      "verified": "Checked on the ground on {{date}}.",
+      "unverified": "Not checked on the ground yet. Location may be approximate.",
+      "gateAccess": "Visitors, students and vehicles"
+    },
+    "hours": {
+      "openUntil": "Open until {{time}}",
+      "closedOpens": "Closed, opens {{time}}",
+      "closed": "Closed now",
+      "open": "Open now",
+      "unverified": "Hours not checked yet",
+      "unknown": "Hours not known",
+      "always": "Open all day"
+    },
+    "route": {
+      "label": "Route preview",
+      "minutes": "{{count}} min",
+      "distance": "{{metres}} m walk",
+      "endsAt": "Ends at {{building}} {{entrance}}",
+      "endsAtPlace": "Ends at {{place}}",
+      "from": "From your location (sample)",
+      "dashed": "Dashed parts haven't been checked on the ground yet. Follow signs there.",
+      "hoursUnverified": "Opening hours aren't checked yet.",
+      "mayBeClosed": "It may be closed when you get there.",
+      "stepsLater": "Step-by-step directions come in a later version.",
+      "otherWay": "Other ways in",
+      "done": "Done",
+      "failed": {
+        "no_public_entrance": "No entrance visitors may use. Ask at the gate.",
+        "unreachable": "No walkway we know of reaches it.",
+        "closed": "Closed: {{reason}}",
+        "off_campus": "You seem to be outside the campus.",
+        "already_there": "You're already there.",
+        "unknown_start": "We don't know where you are.",
+        "unknown_destination": "We can't find that place."
+      }
+    },
+    "kit": {
+      "moved": "The design kit is now the prototype."
+    },
+    "theme": {
+      "label": "Theme",
+      "auto": "Auto",
+      "light": "Light",
+      "dark": "Dark",
+      "sunlight": "Sunlight"
+    },
+    "toast": {
+      "copied": "Link copied.",
+      "report": "Thanks. In the next version this opens a short form; nothing is sent from this prototype."
     }
   }
 }

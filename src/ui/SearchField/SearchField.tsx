@@ -9,6 +9,7 @@ export function SearchField({
   value,
   onChange,
   onSubmit,
+  autoFocus = false,
 }: {
   /** Read by screen readers; the placeholder is only a hint. */
   label: string;
@@ -16,6 +17,8 @@ export function SearchField({
   value: string;
   onChange: (value: string) => void;
   onSubmit?: () => void;
+  /** Focus the box when it appears (the search screen was just opened on purpose). */
+  autoFocus?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -42,6 +45,7 @@ export function SearchField({
       <input
         ref={input}
         id={id}
+        autoFocus={autoFocus}
         className={styles.input}
         type="search"
         inputMode="search"

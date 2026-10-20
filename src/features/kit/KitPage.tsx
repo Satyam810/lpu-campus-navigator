@@ -9,6 +9,7 @@ import { BlockPlate } from '../../ui/BlockPlate/BlockPlate';
 import { BottomSheet, BottomSheetHost, type Snap } from '../../ui/BottomSheet/BottomSheet';
 import { Button, IconButton } from '../../ui/Button/Button';
 import { Chip } from '../../ui/Chip/Chip';
+import { FingerpostBlade } from '../../ui/FingerpostBlade/FingerpostBlade';
 import { contrastRatio, wcagLevel } from '../../ui/contrast';
 import { LineSample } from '../../ui/LineSample/LineSample';
 import { ResultRow } from '../../ui/ResultRow/ResultRow';
@@ -283,6 +284,43 @@ export default function KitPage() {
           <Button disabled wide>
             Directions (unavailable)
           </Button>
+        </div>
+      </Section>
+
+      <Section
+        title="States"
+        note="Every control: pressed (press and hold), keyboard focus (Tab), disabled, and loading (skeleton, ignores taps)."
+      >
+        <div className={styles.stack}>
+          <div className={styles.row}>
+            <Button icon="directions">Directions</Button>
+            <Button icon="directions" disabled>
+              Directions
+            </Button>
+            <Button icon="directions" loading>
+              Directions
+            </Button>
+          </div>
+          <div className={styles.row}>
+            <IconButton icon="cube" label="3D buildings (on)" pressed />
+            <IconButton icon="cube" label="3D buildings (off)" pressed={false} />
+            <IconButton icon="locate" label="Show where I am (unavailable)" disabled />
+          </div>
+          <FingerpostBlade
+            name="Main entrance"
+            detail="South side"
+            minutes={3}
+            certainty="verified"
+            best
+            onPick={() => {}}
+          />
+          <FingerpostBlade
+            name="East entrance"
+            minutes={5}
+            certainty="approximate"
+            onPick={() => {}}
+          />
+          <FingerpostBlade name="Main entrance" certainty="verified" loading onPick={() => {}} />
         </div>
       </Section>
 

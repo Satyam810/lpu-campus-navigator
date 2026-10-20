@@ -11,10 +11,18 @@ document.documentElement.lang = i18n.language;
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element in index.html');
 
-// Internal design kit review page, loaded only when visited (not part of the app's start-up code).
+// Prototype (/prototype) and design specs (/kit/specs) load only when visited:
+// they are not part of the app's start-up code. /kit now opens the prototype.
+const PrototypePage = lazy(() => import('./features/prototype/PrototypePage'));
 const KitPage = lazy(() => import('./features/kit/KitPage'));
+const path = window.location.pathname.replace(/\/$/, '');
+if (path === '/kit') window.history.replaceState(null, '', `/prototype${window.location.search}`);
 const page =
-  window.location.pathname === '/kit' ? (
+  path === '/prototype' || path === '/kit' ? (
+    <Suspense fallback={null}>
+      <PrototypePage />
+    </Suspense>
+  ) : path === '/kit/specs' ? (
     <Suspense fallback={null}>
       <KitPage />
     </Suspense>

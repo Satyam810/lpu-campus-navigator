@@ -12,12 +12,16 @@ export function Button({
   variant = 'primary',
   icon,
   wide = false,
+  loading = false,
+  disabled,
   children,
   ...rest
 }: NativeProps & {
   variant?: 'primary' | 'secondary' | 'quiet';
   icon?: IconName;
   wide?: boolean;
+  /** Shows a skeleton in place of the label and ignores taps until ready. */
+  loading?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -26,6 +30,9 @@ export function Button({
       className={styles.button}
       data-variant={variant}
       data-wide={wide || undefined}
+      data-loading={loading || undefined}
+      aria-busy={loading || undefined}
+      disabled={disabled || loading}
       {...rest}
     >
       {icon && <Icon name={icon} size={20} />}

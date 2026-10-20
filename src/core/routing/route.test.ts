@@ -87,6 +87,23 @@ describe('planRoute: happy paths', () => {
   });
 });
 
+describe('planRoute: a chosen entrance (place card "fingerpost" blades)', () => {
+  it('ends at the entrance the visitor picked', () => {
+    const r = route({ destination: { type: 'building', id: 'b-2', entranceId: 'en-b2-main' } });
+    expect(r.ok && r.entranceId).toBe('en-b2-main');
+  });
+
+  it('refuses an entrance visitors may not use (staff only)', () => {
+    const r = route({ destination: { type: 'building', id: 'b-2', entranceId: 'en-b2-side' } });
+    expect(r).toMatchObject({ ok: false, reason: 'no_public_entrance' });
+  });
+
+  it("refuses an entrance that is not this building's", () => {
+    const r = route({ destination: { type: 'building', id: 'b-2', entranceId: 'en-b1-main' } });
+    expect(r).toMatchObject({ ok: false, reason: 'unknown_destination' });
+  });
+});
+
 describe('planRoute: vehicle-only entrances', () => {
   it('never ends a walking route at an entrance only vehicles may use', () => {
     const r = route({ destination: { type: 'building', id: 'b-1' } }, (p) => {

@@ -215,6 +215,7 @@
 
 /* Phone-sized map demo */
 .phone {
+  position: relative;
   height: 34rem;
   margin: 0 calc(-1 * var(--space-4));
   border-block: var(--line-solid) var(--color-line);

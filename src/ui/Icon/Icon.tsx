@@ -16,6 +16,8 @@ const PATHS = {
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v6M12 7.5v.01',
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2',
   chevron: 'M6 15l6-6 6 6',
+  share: 'M12 15V3M7 8l5-5 5 5M5 13v8h14v-8',
+  flag: 'M5 21V4h12l-2.5 4.5L17 13H5',
 } as const;
 
 export type IconName = keyof typeof PATHS;

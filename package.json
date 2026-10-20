@@ -29,11 +29,13 @@
     "test:supabase": "tsx scripts/supabase-smoke.ts",
     "check:deployed": "tsx scripts/deployed-check.ts",
     "osm:map": "tsx scripts/render-boundary-map.ts",
-    "kit:shots": "tsx scripts/kit-screenshots.ts"
+    "kit:shots": "tsx scripts/kit-screenshots.ts",
+    "proto:shots": "tsx scripts/prototype-screenshots.ts"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.0",
     "i18next": "^26.5.2",
+    "maplibre-gl": "6.12.0",
     "minisearch": "^7.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -10,6 +10,8 @@ async function violationsFor(path: string) {
     validate: true,
     ruleSet: { forbidden: config.forbidden },
     doNotFollow: { path: 'node_modules' },
+    // Same package resolution as the CLI (e.g. packages that only export "import").
+    enhancedResolveOptions: config.options.enhancedResolveOptions,
   });
   if (typeof result.output === 'string') throw new Error('expected JSON output');
   return result.output.summary.violations.map((v) => ({ rule: v.rule.name, from: v.from }));

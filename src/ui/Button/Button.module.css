@@ -73,3 +73,51 @@
   background: var(--color-action);
   color: var(--color-on-action);
 }
+
+/* Loading: same size, label hidden behind a soft pulsing bar. */
+.button[data-loading] {
+  position: relative;
+  opacity: 1;
+  cursor: progress;
+}
+
+.button[data-loading] > * {
+  opacity: 0; /* not visibility: hidden, which would also hide the name from screen readers */
+}
+
+.button[data-loading]::after {
+  content: '';
+  position: absolute;
+  inset: 35% 30%;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0.35;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button[data-loading]::after {
+    animation: none;
+  }
+}
+
+.button:focus-visible,
+.iconButton:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.iconButton:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
