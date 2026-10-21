@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { LngLat } from '../../core/geo/distance';
 import type { CampusPack } from '../../core/pack/schema';
 import type { CampusMap } from '../map/campus-map';
+import { QuickMap } from '../map/QuickMap';
 import styles from './Prototype.module.css';
 
 const reducedMotion = () =>
@@ -18,16 +19,19 @@ export function MapView({
   start,
   onReady,
   onBuildingTap,
+  selectedId,
 }: {
   pack: CampusPack;
   lawns: LngLat[][];
   start: LngLat;
   onReady: (map: CampusMap | null) => void;
   onBuildingTap: (id: string) => void;
+  selectedId: string | null;
 }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [fading, setFading] = useState(false);
   const tap = useRef(onBuildingTap);
   const ready = useRef(onReady);
   useEffect(() => {
@@ -41,6 +45,7 @@ export function MapView({
     void (async () => {
       try {
         const mod = await import('../map/campus-map');
+        performance.mark('map:code');
         if (cancelled || !box.current) return;
         if (!mod.canDrawMap()) throw new Error('no WebGL');
         map = mod.createCampusMap({
@@ -55,9 +60,13 @@ export function MapView({
           },
           reducedMotion,
         });
+        performance.mark('map:created');
         await map.ready;
+        performance.mark('map:ready');
         if (cancelled) return;
         setState('ready');
+        setFading(true); // the quick map fades out over the full map, then goes
+        window.setTimeout(() => setFading(false), 300);
         ready.current(map);
       } catch (error) {
         console.error('Campus map could not start:', error); // error tracking arrives in M7
@@ -89,30 +98,23 @@ export function MapView({
   return (
     <div className={styles.mapArea}>
       <div ref={box} className={styles.map} data-state={state} />
-      {state !== 'ready' && <CampusPlaceholder pack={pack} failed={state === 'failed'} />}
-    </div>
-  );
-}
-
-/** Faded campus outlines while the map loads (or if it cannot be drawn). */
-function CampusPlaceholder({ pack, failed }: { pack: CampusPack; failed: boolean }) {
-  const { t } = useTranslation();
-  const [w, s, e, n] = pack.campus.bounds;
-  const x = (lng: number) => ((lng - w) / (e - w)) * 100;
-  const y = (lat: number) => ((n - lat) / (n - s)) * 100;
-  return (
-    <div className={styles.placeholder} data-failed={failed || undefined}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-        {pack.buildings.map((b) => (
-          <polygon
-            key={b.id}
-            points={(b.footprint[0] ?? []).map(([lng, lat]) => `${x(lng)},${y(lat)}`).join(' ')}
+      {/* The quick map: tappable at once, and the fallback when WebGL is missing. */}
+      {(state !== 'ready' || fading) && (
+        <div className={styles.quickLayer} data-fading={fading || undefined}>
+          <QuickMap
+            pack={pack}
+            lawns={lawns}
+            start={start}
+            selectedId={selectedId}
+            onBuildingTap={(id) => tap.current(id)}
           />
-        ))}
-      </svg>
-      <p role="status" className={styles.placeholderText}>
-        {failed ? t('proto.noMap') : t('proto.loadingMap')}
-      </p>
+        </div>
+      )}
+      {state !== 'ready' && (
+        <p role="status" className={styles.placeholderText}>
+          {state === 'failed' ? t('proto.noMap') : t('proto.loadingMap')}
+        </p>
+      )}
     </div>
   );
 }

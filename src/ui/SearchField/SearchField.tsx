@@ -10,6 +10,7 @@ export function SearchField({
   onChange,
   onSubmit,
   autoFocus = false,
+  filter,
 }: {
   /** Read by screen readers; the placeholder is only a hint. */
   label: string;
@@ -19,6 +20,8 @@ export function SearchField({
   onSubmit?: () => void;
   /** Focus the box when it appears (the search screen was just opened on purpose). */
   autoFocus?: boolean;
+  /** An active filter (e.g. a category chip), shown inside the field so people know why they see a list. */
+  filter?: { label: string; onRemove: () => void };
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -42,6 +45,20 @@ export function SearchField({
       <span className={styles.icon}>
         <Icon name="search" />
       </span>
+      {filter && (
+        <button
+          type="button"
+          className={styles.filter}
+          aria-label={t('ui.search.removeFilter', { name: filter.label })}
+          onClick={() => {
+            filter.onRemove();
+            input.current?.focus();
+          }}
+        >
+          {filter.label}
+          <Icon name="close" size={16} />
+        </button>
+      )}
       <input
         ref={input}
         id={id}

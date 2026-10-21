@@ -382,3 +382,45 @@ describe('LineSample', () => {
     expect(screen.getByRole('img', { name: 'Route, approximate stretch' })).toBeVisible();
   });
 });
+
+describe('every button has a name', () => {
+  it('across the whole kit, including loading and approximate states', () => {
+    const { container } = render(
+      <>
+        <BlockPlate number="34" certainty="verified" />
+        <Button icon="directions">Directions</Button>
+        <Button icon="directions" loading>
+          Directions
+        </Button>
+        <IconButton icon="cube" label="3D buildings" pressed />
+        <Chip selected onChange={() => {}}>
+          Food
+        </Chip>
+        <SearchField
+          label="Search"
+          placeholder="Block"
+          value="34"
+          onChange={() => {}}
+          filter={{ label: 'Blocks', onRemove: () => {} }}
+        />
+        <ResultRow block="34" title="Block 34" certainty="approximate" onSelect={() => {}} />
+        <FingerpostBlade
+          name="Main entrance"
+          minutes={3}
+          certainty="verified"
+          best
+          onPick={() => {}}
+        />
+        <FingerpostBlade name="East entrance" certainty="approximate" onPick={() => {}} />
+        <FingerpostBlade name="Main entrance" certainty="verified" loading onPick={() => {}} />
+        <BottomSheet label="Place" snap="peek" onSnapChange={() => {}}>
+          <p>x</p>
+        </BottomSheet>
+        <Toast message="Saved." actionLabel="Undo" onAction={() => {}} />
+      </>,
+    );
+    const buttons = [...container.querySelectorAll('button, [role="button"], [role="radio"]')];
+    expect(buttons.length).toBeGreaterThan(10);
+    for (const el of buttons) expect(el).toHaveAccessibleName();
+  });
+});

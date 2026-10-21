@@ -14,14 +14,23 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 
-async function openPage(theme: 'light' | 'dark' | 'sunlight') {
+async function openPage(
+  theme: 'light' | 'dark' | 'sunlight',
+  opts: { blockFullMap?: boolean } = {},
+) {
   const context = await browser.newContext({
     ...devices['Pixel 7'],
     colorScheme: theme === 'dark' ? 'dark' : 'light',
     reducedMotion: 'reduce', // still frames: no camera flights mid-shot
   });
   const page = await context.newPage();
+  if (opts.blockFullMap) await page.route('**/assets/vendor/maplibre-*/**', (r) => r.abort());
   await page.goto(`${base}/prototype?theme=${theme}`);
+  if (opts.blockFullMap) {
+    await page.locator('[data-ready]').waitFor();
+    await page.waitForTimeout(500);
+    return { page, context };
+  }
   await page.waitForFunction(
     () => !!(window as unknown as { __campusMap?: unknown }).__campusMap,
     null,
@@ -45,26 +54,43 @@ const shot = async (page: Page, name: string) => {
 };
 
 {
+  // Room card for 34-201.
   const { page, context } = await openPage('light');
-  await shot(page, 'light-home');
-  await searchAndOpen(page, '34', /^Block 34/);
-  await shot(page, 'light-half');
+  await searchAndOpen(page, '34-201', /Room 34-201/);
+  await shot(page, 'room-card');
   await context.close();
 }
 {
+  // Camera after picking a block.
+  const { page, context } = await openPage('light');
+  await searchAndOpen(page, '34', /^Block 34/);
+  await shot(page, 'camera-block');
+  await context.close();
+}
+{
+  // Blocks list.
+  const { page, context } = await openPage('light');
+  await page.getByRole('button', { name: 'Blocks' }).click();
+  await page.waitForTimeout(300);
+  await shot(page, 'blocks-list');
+  await context.close();
+}
+{
+  // Route preview in dark.
   const { page, context } = await openPage('dark');
   await searchAndOpen(page, '34', /^Block 34/);
-  await page.getByRole('button', { name: /^East entrance/ }).click();
+  await page.getByRole('button', { name: 'Directions' }).click();
   await page.waitForTimeout(1200);
   await shot(page, 'dark-route');
   await context.close();
 }
 {
-  const { page, context } = await openPage('sunlight');
-  await searchAndOpen(page, '34-201', /Room 34-201/);
-  await page.getByRole('button', { name: 'Show less' }).press('ArrowUp');
-  await page.waitForTimeout(900);
-  await shot(page, 'sunlight-full');
+  // The quick map (full map blocked) next to the full map's opening view.
+  const { page, context } = await openPage('light', { blockFullMap: true });
+  await shot(page, 'quick-map');
   await context.close();
+  const full = await openPage('light');
+  await shot(full.page, 'full-map-opening');
+  await full.context.close();
 }
 await browser.close();

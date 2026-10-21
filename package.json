@@ -30,7 +30,8 @@
     "check:deployed": "tsx scripts/deployed-check.ts",
     "osm:map": "tsx scripts/render-boundary-map.ts",
     "kit:shots": "tsx scripts/kit-screenshots.ts",
-    "proto:shots": "tsx scripts/prototype-screenshots.ts"
+    "proto:shots": "tsx scripts/prototype-screenshots.ts",
+    "measure:load": "tsx scripts/measure-load.ts"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.0",

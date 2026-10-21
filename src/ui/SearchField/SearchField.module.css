@@ -71,3 +71,22 @@
   color: var(--color-text);
   cursor: pointer;
 }
+
+/* Active filter chip, inside the field before the text. */
+.filter {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--tap-min);
+  margin-right: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}

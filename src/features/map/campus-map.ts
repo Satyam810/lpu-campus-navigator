@@ -7,18 +7,15 @@
  * zoomed out, "Block 33" names when zoomed in, and a tall plate on a post for
  * the chosen building.
  */
-import {
-  setWorkerUrl,
-  Map as MlMap,
-  Marker,
-  type GeoJSONSource,
-  type JumpToOptions,
-  type LngLatBoundsLike,
-  type StyleSpecification,
+import type {
+  GeoJSONSource,
+  JumpToOptions,
+  LngLatBoundsLike,
+  Marker as MlMarker,
+  StyleSpecification,
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-// The map's background worker, bundled by Vite and served from our own origin.
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { loadMapLibre } from './maplibre-loader';
 import type { LngLat } from '../../core/geo/distance';
 import type { CampusPack } from '../../core/pack/schema';
 import type { RouteResult } from '../../core/routing/route';
@@ -37,6 +34,34 @@ type RouteOk = Extract<RouteResult, { ok: true }>;
 /** Zoom at which nearby blocks switch from plates to written names. */
 export const NAME_ZOOM = 17.7;
 
+/** Screen space covered by things over the map: the search bar on top, the sheet below. */
+export interface ViewInsets {
+  top: number;
+  bottom: number;
+}
+
+export interface ScreenBox {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Room around the target so it is seen in its surroundings (metres). */
+const SURROUNDINGS_M = 30;
+
+function expand(points: LngLat[], metres: number): LngLat[] {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const lat = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const dx = metres / (111_320 * Math.cos((lat * Math.PI) / 180));
+  const dy = metres / 110_540;
+  return [
+    [Math.min(...xs) - dx, Math.min(...ys) - dy],
+    [Math.max(...xs) + dx, Math.max(...ys) + dy],
+  ];
+}
+
 export interface CampusMapOptions {
   container: HTMLElement;
   pack: CampusPack;
@@ -51,9 +76,18 @@ export interface CampusMapOptions {
 export interface CampusMap {
   ready: Promise<void>;
   select(buildingId: string | null, entranceIds?: { id: string; chosen: boolean }[]): void;
-  flyToBuilding(buildingId: string, bottomPaddingPx: number): void;
-  flyToPoint(point: LngLat, bottomPaddingPx: number): void;
-  showRoute(route: RouteOk | null, bottomPaddingPx?: number): void;
+  /** Fit the whole building plus some surroundings into the visible part of the screen. */
+  flyToBuilding(buildingId: string, view: ViewInsets): void;
+  flyToPoint(point: LngLat, view: ViewInsets): void;
+  /** Draw a route (or clear it) and fit it, the start point and the building into view. */
+  showRoute(route: RouteOk | null, view?: ViewInsets, buildingId?: string): void;
+  /** For tests: where these points are on screen right now. */
+  screenBox(points: LngLat[]): ScreenBox;
+  /** For tests: the building on screen, roof included. */
+  buildingScreenBox(buildingId: string): ScreenBox | undefined;
+  /** For tests: the start point on screen. */
+  startScreenBox(): ScreenBox;
+  resize(): void;
   setPitched(pitched: boolean): void;
   recentre(bottomPaddingPx: number): void;
   repaint(): void;
@@ -82,6 +116,8 @@ function colours() {
     casing: token('--color-route-casing'),
     position: token('--color-position'),
     surface: token('--color-surface'),
+    entrance: token('--color-map-entrance'),
+    entranceRing: token('--color-map-entrance-ring'),
     text: token('--color-text'),
   };
 }
@@ -104,7 +140,8 @@ function boundsOf(points: LngLat[]): LngLatBoundsLike {
 const pxPerMetre = (zoom: number, lat: number) =>
   (512 * 2 ** zoom) / (40_075_016 * Math.cos((lat * Math.PI) / 180));
 
-setWorkerUrl(workerUrl);
+// MapLibre itself (served unbundled from our origin; see maplibre-loader.ts).
+const { Map: MlMap, Marker } = await loadMapLibre();
 
 export function createCampusMap(o: CampusMapOptions): CampusMap {
   const c = colours();
@@ -241,10 +278,13 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
         type: 'circle',
         source: 'entrances',
         paint: {
-          'circle-radius': ['case', ['get', 'chosen'], 8, 5.5],
-          'circle-color': ['case', ['get', 'chosen'], c.casing, c.surface],
-          'circle-stroke-color': c.casing,
-          'circle-stroke-width': 2.5,
+          // A light dot with a dark ring (dark dot, light ring in dark mode): visible on the
+          // ground, on roofs and on the highlighted building (tokens.test.ts checks it).
+          'circle-radius': ['case', ['get', 'chosen'], 9, 6.5],
+          'circle-color': ['case', ['get', 'chosen'], c.entranceRing, c.entrance],
+          'circle-stroke-color': ['case', ['get', 'chosen'], c.entrance, c.entranceRing],
+          'circle-stroke-width': 3,
+          'circle-pitch-alignment': 'viewport',
         },
       },
       {
@@ -294,7 +334,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
   });
 
   // ---------- HTML labels ----------
-  const labelEls = new Map<string, { marker: Marker; el: HTMLElement; height: number }>();
+  const labelEls = new Map<string, { marker: MlMarker; el: HTMLElement; height: number }>();
   for (const b of o.pack.buildings) {
     const el = document.createElement('div');
     el.className = styles.label ?? '';
@@ -334,6 +374,14 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
   map.on('mouseenter', 'buildings', () => (map.getCanvas().style.cursor = 'pointer'));
   map.on('mouseleave', 'buildings', () => (map.getCanvas().style.cursor = ''));
 
+  // Keep the canvas the size of its box: rotation, the browser bar showing or
+  // hiding, or the layout settling after load (window resize alone misses some).
+  const resizeObserver =
+    typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => map.resize());
+  resizeObserver?.observe(o.container);
+  const onOrientation = () => map.resize();
+  window.addEventListener('orientationchange', onOrientation);
+
   const ready = new Promise<void>((resolve) =>
     map.once('load', () => {
       placeLabels();
@@ -345,9 +393,25 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
     if (o.reducedMotion()) map.jumpTo(opts);
     else map.flyTo({ ...opts, duration: 850, curve: 1.3, essential: false });
   };
-  const buildingCentre = (id: string) => {
-    const b = o.pack.buildings.find((x) => x.id === id);
-    return b ? centroid(b.footprint[0] as LngLat[]) : undefined;
+  /**
+   * Fits an area into the part of the screen that is not covered: below the
+   * search bar, above the sheet, with a margin at the sides. Padding is never
+   * left on the map (MapLibre would add it to the next fit).
+   */
+  const fit = (area: LngLat[], view: ViewInsets, pitch: number, maxZoom: number) => {
+    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
+    const canvas = map.getContainer();
+    const h = canvas.clientHeight;
+    const top = Math.min(view.top + 16, h * 0.45);
+    const bottom = Math.min(view.bottom + 16, h - top - 80);
+    map.fitBounds(boundsOf(area), {
+      padding: { top, bottom, left: 28, right: 28 },
+      pitch,
+      bearing: map.getBearing(),
+      maxZoom,
+      duration: o.reducedMotion() ? 0 : 800,
+      essential: false,
+    });
   };
 
   return {
@@ -375,38 +439,45 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       );
       placeLabels();
     },
-    flyToBuilding(buildingId, bottom) {
-      const centre = buildingCentre(buildingId);
-      if (centre)
-        ease({
-          center: centre,
-          zoom: 17.35,
-          pitch: 52,
-          padding: { top: 90, bottom, left: 0, right: 0 },
-        });
+    flyToBuilding(buildingId, view) {
+      const b = o.pack.buildings.find((x) => x.id === buildingId);
+      if (b) fit(expand(b.footprint[0] as LngLat[], SURROUNDINGS_M), view, 52, 18.4);
     },
-    flyToPoint(point, bottom) {
-      ease({
-        center: point,
-        zoom: 17.45,
-        pitch: 52,
-        padding: { top: 90, bottom, left: 0, right: 0 },
-      });
+    flyToPoint(point, view) {
+      fit(expand([point], SURROUNDINGS_M * 2), view, 50, 18.2);
     },
-    showRoute(route, bottom = 0) {
+    showRoute(route, view = { top: 0, bottom: 0 }, buildingId) {
       const src = map.getSource('route') as GeoJSONSource | undefined;
       src?.setData((route ? routeGeoJson(o.pack, route) : empty) as never);
-      if (route) {
-        // Padding from the last fly-to is kept by the map and would add to this one.
-        map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-        map.fitBounds(boundsOf(route.path), {
-          padding: { top: 110, bottom: bottom + 28, left: 44, right: 44 },
-          pitch: 42,
-          bearing: map.getBearing(),
-          maxZoom: 18.6,
-          duration: o.reducedMotion() ? 0 : 800,
-        });
-      }
+      if (!route) return;
+      const b = buildingId ? o.pack.buildings.find((x) => x.id === buildingId) : undefined;
+      const points = [...route.path, ...((b?.footprint[0] as LngLat[] | undefined) ?? [])];
+      fit(expand(points, SURROUNDINGS_M / 2), view, 42, 18.6);
+    },
+    screenBox(points) {
+      const ps = points.map((p) => map.project(p));
+      return {
+        left: Math.min(...ps.map((p) => p.x)),
+        top: Math.min(...ps.map((p) => p.y)),
+        right: Math.max(...ps.map((p) => p.x)),
+        bottom: Math.max(...ps.map((p) => p.y)),
+      };
+    },
+    buildingScreenBox(buildingId) {
+      const b = o.pack.buildings.find((x) => x.id === buildingId);
+      if (!b) return undefined;
+      const box = this.screenBox(b.footprint[0] as LngLat[]);
+      const lift =
+        (b.heightM ?? 10) *
+        pxPerMetre(map.getZoom(), map.getCenter().lat) *
+        Math.sin((map.getPitch() * Math.PI) / 180);
+      return { ...box, top: box.top - lift };
+    },
+    startScreenBox() {
+      return this.screenBox([o.start]);
+    },
+    resize() {
+      map.resize();
     },
     setPitched(pitched) {
       const opts = { pitch: pitched ? 50 : 0 };
@@ -437,8 +508,13 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       set('route-casing', 'line-color', k.casing);
       set('route-solid', 'line-color', k.route);
       set('route-dashed', 'line-color', k.route);
-      set('entrances', 'circle-stroke-color', k.casing);
-      set('entrances', 'circle-color', ['case', ['get', 'chosen'], k.casing, k.surface]);
+      set('entrances', 'circle-color', ['case', ['get', 'chosen'], k.entranceRing, k.entrance]);
+      set('entrances', 'circle-stroke-color', [
+        'case',
+        ['get', 'chosen'],
+        k.entrance,
+        k.entranceRing,
+      ]);
       set('you', 'circle-color', k.position);
       set('you-accuracy', 'circle-color', k.position);
       set('you-accuracy', 'circle-stroke-color', k.position);
@@ -450,6 +526,8 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       ]);
     },
     destroy() {
+      resizeObserver?.disconnect();
+      window.removeEventListener('orientationchange', onOrientation);
       map.remove();
     },
     camera() {

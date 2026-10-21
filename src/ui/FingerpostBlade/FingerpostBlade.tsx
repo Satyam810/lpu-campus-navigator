@@ -28,9 +28,23 @@ export function FingerpostBlade({
   onPick: () => void;
 }) {
   const { t } = useTranslation();
+  // Explicit name, in the same order as the visible text (so "label in name" holds).
+  const label = [
+    name,
+    certainty === 'approximate' ? t('ui.certainty.approximate') : undefined,
+    detail,
+    loading
+      ? undefined
+      : minutes === undefined
+        ? t('ui.blade.unknown')
+        : t('ui.blade.minutes', { count: minutes }),
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <button
       type="button"
+      aria-label={label}
       className={styles.blade}
       data-certainty={certainty}
       data-chosen={chosen || undefined}
@@ -54,10 +68,7 @@ export function FingerpostBlade({
             <span className={styles.skeleton} />
           ) : (
             <>
-              <b>{minutes ?? '–'}</b>{' '}
-              <small>
-                {t('ui.blade.min')} <span className={styles.hidden}>{t('ui.blade.walk')}</span>
-              </small>
+              <b>{minutes ?? '–'}</b> <small>{t('ui.blade.min')}</small>
             </>
           )}
         </span>

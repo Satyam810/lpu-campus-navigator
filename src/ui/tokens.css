@@ -37,6 +37,8 @@
   --color-map-pavement-edge: #cdd6d1;
   --color-map-shadow: #1b2a4a;
   --color-map-selected: #2c3f66;
+  --color-map-entrance: #ffffff;
+  --color-map-entrance-ring: #1b2a4a;
   --color-route: var(--sarson);
   --color-route-casing: var(--navy);
   --color-position: var(--position);
@@ -127,6 +129,8 @@
     --color-map-pavement-edge: #22304a;
     --color-map-shadow: #000000;
     --color-map-selected: #eaeff4;
+    --color-map-entrance: #0e1729;
+    --color-map-entrance-ring: #eaeff4;
     --color-route-casing: #0e1729;
     --color-position: #6aa8f0;
     --color-action: #eaeff4;
@@ -161,6 +165,8 @@
   --color-map-pavement-edge: #22304a;
   --color-map-shadow: #000000;
   --color-map-selected: #eaeff4;
+  --color-map-entrance: #0e1729;
+  --color-map-entrance-ring: #eaeff4;
   --color-route-casing: #0e1729;
   --color-position: #6aa8f0;
   --color-action: #eaeff4;
@@ -198,6 +204,8 @@
     --color-map-pavement-edge: #5b6577;
     --color-map-shadow: #0a1430;
     --color-map-selected: #0a1430;
+    --color-map-entrance: #ffffff;
+    --color-map-entrance-ring: #0a1430;
     --color-route-casing: #0a1430;
     --color-position: #1c4f8a;
     --color-action: #0a1430;
@@ -235,6 +243,8 @@
   --color-map-pavement-edge: #5b6577;
   --color-map-shadow: #0a1430;
   --color-map-selected: #0a1430;
+  --color-map-entrance: #ffffff;
+  --color-map-entrance-ring: #0a1430;
   --color-route-casing: #0a1430;
   --color-position: #1c4f8a;
   --color-action: #0a1430;

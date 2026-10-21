@@ -20,7 +20,8 @@
       "approximate": "Approximate"
     },
     "search": {
-      "clear": "Clear search"
+      "clear": "Clear search",
+      "removeFilter": "Remove filter: {{name}}"
     },
     "sheet": {
       "more": "Show more",
@@ -30,8 +31,7 @@
       "minutes": "{{count}} min walk",
       "min": "min",
       "unknown": "Time not known",
-      "best": "Shortest",
-      "walk": "walk"
+      "best": "Shortest"
     }
   },
   "proto": {
@@ -53,7 +53,9 @@
       "category": "{{category}} on this campus",
       "room": "Room {{room}}",
       "endsMain": "Directions go to the {{building}} main entrance",
-      "endsOther": "Directions go to the nearest {{building}} entrance"
+      "endsOther": "Directions go to the nearest {{building}} entrance",
+      "filter": "Showing: {{name}}",
+      "removeFilter": "Remove filter: {{name}}"
     },
     "chips": {
       "label": "Show on the map",
@@ -93,7 +95,11 @@
       "report": "Report a problem",
       "verified": "Checked on the ground on {{date}}.",
       "unverified": "Not checked on the ground yet. Location may be approximate.",
-      "gateAccess": "Visitors, students and vehicles"
+      "gateAccess": "Visitors, students and vehicles",
+      "roomTitle": "Room {{room}}",
+      "roomFloor": "Floor {{floor}} · {{building}}",
+      "roomGround": "Ground floor · {{building}}",
+      "roomEnds": "Directions end at the {{building}} entrance. Room {{room}} is on floor {{floor}}."
     },
     "hours": {
       "openUntil": "Open until {{time}}",

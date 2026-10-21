@@ -25,43 +25,23 @@
   visibility: hidden;
 }
 
-.placeholder {
+.quickLayer {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 7rem var(--space-6) 12rem;
-  background: var(--color-map-ground);
+  transition: opacity 250ms var(--ease-out);
 }
 
-.placeholder svg {
-  width: min(100%, 26rem);
-  height: auto;
-  max-height: 60vh;
-  transform: perspective(900px) rotateX(38deg) rotateZ(-14deg);
-}
-
-.placeholder polygon {
-  fill: var(--color-map-building);
-  stroke: var(--color-line-uncertain);
-  stroke-width: 0.35;
-  opacity: 0.55;
-  animation: breathe 1.6s ease-in-out infinite;
-}
-
-.placeholder[data-failed] polygon {
-  animation: none;
-}
-
-@keyframes breathe {
-  50% {
-    opacity: 0.25;
-  }
+.quickLayer[data-fading] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .placeholderText {
   position: absolute;
-  bottom: 7rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-5));
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
   margin: 0;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
@@ -541,7 +521,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .placeholder polygon,
+  .quickLayer,
   .searchPanel,
   .toast {
     animation: none;

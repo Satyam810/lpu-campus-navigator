@@ -72,6 +72,21 @@ describe('colour tokens', () => {
     expect(edge).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(THEMES)(
+    '%s: entrance markers stand out from the ground, roofs and the highlighted building',
+    (theme) => {
+      const t = themes[theme];
+      for (const bg of ['--color-map-ground', '--color-map-building', '--color-map-selected']) {
+        // A marker is a filled dot with a ring: one of the two must contrast with what is behind it.
+        const edge = Math.max(
+          contrastRatio(t['--color-map-entrance']!, t[bg]!),
+          contrastRatio(t['--color-map-entrance-ring']!, t[bg]!),
+        );
+        expect(edge, `${theme} entrance on ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
+
   it('sarson yellow is used for the route only', () => {
     const uses = [...css.matchAll(/var\(--sarson\)/g)].length;
     const routeUses = [...css.matchAll(/--color-route:\s*var\(--sarson\)/g)].length;

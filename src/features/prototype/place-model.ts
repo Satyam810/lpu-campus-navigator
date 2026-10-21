@@ -10,7 +10,10 @@ import { planRoute, type RouteResult } from '../../core/routing/route';
 import { walksThrough } from '../../core/validate/network';
 import type { Certainty } from '../../ui/certainty';
 
-export type Target = { type: 'building' | 'place' | 'gate'; id: string };
+/** What a card is about. A room is shown in its own right, but directions end at its block's entrance. */
+export type Target =
+  | { type: 'building' | 'place' | 'gate'; id: string }
+  | { type: 'room'; id: string; room: string; floor: number };
 
 export interface WayIn {
   id: string;
@@ -22,6 +25,8 @@ export interface WayIn {
 export interface PlaceModel {
   target: Target;
   title: string;
+  /** Set when the card is for a room: its number as written, and its floor. */
+  room?: { label: string; floor: number };
   blockNo?: string;
   category: string;
   certainty: Certainty;
@@ -59,6 +64,8 @@ export function routeTo(
   entranceId?: string,
 ): RouteResult {
   if (target.type === 'gate') return { ok: false, reason: 'unknown_destination' };
+  if (target.type === 'room')
+    return routeTo(graph, { type: 'building', id: target.id }, start, now, entranceId);
   return planRoute(graph, {
     start: { kind: 'point', point: start },
     destination: {
@@ -126,9 +133,11 @@ export function placeModel(
 
   const record = place ?? building;
   if (!record) return undefined;
+  const room = target.type === 'room' ? { label: target.room, floor: target.floor } : undefined;
   return {
     target,
-    title: record.name,
+    title: record.name, // a room card shows its own title from `room` (translated)
+    ...(room && { room }),
     ...(building?.blockNo !== undefined && { blockNo: building.blockNo }),
     category: record.category,
     certainty: certaintyOf(record),

@@ -31,6 +31,30 @@ describe('place model', () => {
     expect(m.waysIn.map((w) => w.id)).toEqual(['en-33-main']);
   });
 
+  it('a room search opens a ROOM card: its own title, its floor and block, the block’s ways in', () => {
+    const m = placeModel(
+      pack,
+      graph,
+      { type: 'room', id: 'b-34', room: '34-201', floor: 2 },
+      SAMPLE_START,
+      monday10,
+    )!;
+    expect(m).toMatchObject({
+      room: { label: '34-201', floor: 2 },
+      blockNo: '34',
+      buildingId: 'b-34',
+      buildingName: 'Block 34',
+      canRoute: true,
+    });
+    expect(m.waysIn.map((w) => w.id)).toEqual(['en-34-main', 'en-34-east']);
+  });
+
+  it('a block search keeps the block card', () => {
+    const m = placeModel(pack, graph, { type: 'building', id: 'b-34' }, SAMPLE_START, monday10)!;
+    expect(m.title).toBe('Block 34');
+    expect(m.room).toBeUndefined();
+  });
+
   it('gates are shown but not routed to', () => {
     const m = placeModel(pack, graph, { type: 'gate', id: 'en-gate-1' }, SAMPLE_START, monday10)!;
     expect(m).toMatchObject({ title: 'Sample Gate 1', canRoute: false, waysIn: [] });

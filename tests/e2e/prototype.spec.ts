@@ -6,6 +6,7 @@
  */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { namelessButtons } from './a11y-helpers';
 
 // The map draws with software WebGL in CI: run these one after another, not in parallel.
 test.describe.configure({ mode: 'default', timeout: 60_000 });
@@ -141,9 +142,10 @@ test.describe('prototype (mobile)', () => {
     await expect(page.getByRole('heading', { name: 'Block 34', level: 1 })).toBeVisible();
     await expect(page.locator('[data-place="open"]')).toBeVisible();
     await expect(page.getByRole('group', { name: 'Show on the map' })).toHaveCSS('opacity', '0');
+    // Closer than the campus overview (how close depends on the building's size).
     await expect
       .poll(async () => (await camera(page)).zoom, { timeout: 5000 })
-      .toBeGreaterThan(before.zoom + 0.5);
+      .toBeGreaterThan(before.zoom + 0.2);
     // Peek shows only the essentials; the ways in are below it.
     await expect(page.getByRole('button', { name: 'Directions' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Main entrance/ })).toBeVisible();
@@ -255,6 +257,171 @@ test.describe('prototype (mobile)', () => {
     });
   }
 
+  test('a room search opens a ROOM card; a block search keeps the block card', async ({ page }) => {
+    await openPrototype(page);
+    await searchFor(page, '34-201');
+    await page.getByRole('button', { name: /Room 34-201/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Room 34-201' })).toBeVisible();
+    await expect(page.getByText('Floor 2 · Block 34', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Main entrance/ })).toBeVisible();
+    await expect(sheet(page)).toContainText('Room 34-201 is on floor 2');
+    await page.getByRole('button', { name: 'Close' }).click();
+    await searchFor(page, '34');
+    await page
+      .getByRole('button', { name: /^Block 34/ })
+      .first()
+      .click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Block 34' })).toBeVisible();
+  });
+
+  test('camera: the whole building, roof included, sits between the search bar and the sheet', async ({
+    page,
+  }) => {
+    await openPrototype(page);
+    await searchFor(page, '34');
+    await page
+      .getByRole('button', { name: /^Block 34/ })
+      .first()
+      .click();
+    await expect(sheet(page)).toHaveAttribute('data-snap', 'half');
+    const visible = async () => {
+      const bar = await page.getByRole('button', { name: 'Block, room or place' }).boundingBox();
+      const sheetTop = await sheet(page).evaluate((el) => el.getBoundingClientRect().top);
+      const box = await page.evaluate(() =>
+        (
+          window as unknown as {
+            __campusMap: {
+              buildingScreenBox(id: string): {
+                left: number;
+                top: number;
+                right: number;
+                bottom: number;
+              };
+            };
+          }
+        ).__campusMap.buildingScreenBox('b-34'),
+      );
+      const width = page.viewportSize()?.width ?? 0;
+      return (
+        !!bar &&
+        box.top >= bar.y + bar.height &&
+        box.bottom <= sheetTop &&
+        box.left >= 0 &&
+        box.right <= width &&
+        box.bottom - box.top > 60 // and big enough to read, not a speck
+      );
+    };
+    await expect.poll(visible, { timeout: 8000 }).toBe(true);
+
+    // Route preview: the start point is in view too, above the sheet.
+    await page.getByRole('button', { name: 'Directions' }).click();
+    await expect(page.getByRole('region', { name: 'Route preview' })).toBeVisible();
+    const startVisible = async () => {
+      const sheetTop = await sheet(page).evaluate((el) => el.getBoundingClientRect().top);
+      const p = await page.evaluate(() =>
+        (
+          window as unknown as {
+            __campusMap: { startScreenBox(): { left: number; top: number } };
+          }
+        ).__campusMap.startScreenBox(),
+      );
+      const width = page.viewportSize()?.width ?? 0;
+      return p.top > 70 && p.top < sheetTop && p.left > 0 && p.left < width;
+    };
+    await expect.poll(startVisible, { timeout: 8000 }).toBe(true);
+  });
+
+  test('Blocks chip lists every block in number order and says it is showing Blocks', async ({
+    page,
+  }) => {
+    await openPrototype(page);
+    await page.getByRole('button', { name: 'Blocks' }).click();
+    const list = page.getByRole('list', { name: 'Showing: Blocks' });
+    await expect(list).toBeVisible();
+    const names = await list
+      .getByRole('button')
+      .evaluateAll((els) =>
+        els.map((e) => e.querySelector('[class^="_title_"]')?.textContent?.trim()),
+      );
+    expect(names).toEqual([
+      'Block 30',
+      'Block 31, Administration',
+      'Block 32',
+      'Block 33',
+      'Block 34',
+      'Block 35',
+      'Block 36',
+      'Block 37',
+      'Block 38',
+      'Boys Hostel 2',
+    ]);
+    await page.getByRole('button', { name: 'Remove filter: Blocks' }).click();
+    await expect(list).toHaveCount(0);
+    await expect(page.getByRole('searchbox')).toBeFocused();
+  });
+
+  test('every button has a name screen readers can say, on every screen', async ({ page }) => {
+    const found: string[] = [];
+    const check = async (where: string) => {
+      for (const b of await namelessButtons(page)) found.push(`${where}: ${b}`);
+    };
+    await openPrototype(page);
+    await check('home');
+    await page.getByRole('button', { name: /Sample data/ }).click();
+    await check('sample data panel');
+    await page.getByRole('button', { name: /Sample data/ }).click();
+    await page.getByRole('button', { name: 'Blocks' }).click();
+    await check('blocks list');
+    await page.getByRole('button', { name: /^Close search/ }).click();
+    await searchFor(page, '34');
+    await check('search results');
+    await page
+      .getByRole('button', { name: /^Block 34/ })
+      .first()
+      .click();
+    await expect(sheet(page)).toHaveAttribute('data-snap', 'half');
+    await check('place card');
+    await page.getByRole('button', { name: 'Show less' }).press('ArrowUp');
+    await check('place card, full');
+    await page.getByRole('button', { name: /^East entrance/ }).click();
+    await check('route preview');
+    expect(found).toEqual([]);
+  });
+
+  test('the map always fills the screen: after load, theme change and rotation', async ({
+    page,
+  }) => {
+    await openPrototype(page);
+    const gap = () =>
+      page.evaluate(() => {
+        const c = document.querySelector('canvas.maplibregl-canvas');
+        if (!c) return 'no canvas';
+        const r = c.getBoundingClientRect();
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const off = Math.max(
+          Math.abs(r.left),
+          Math.abs(r.top),
+          Math.abs(r.right - w),
+          Math.abs(r.bottom - h),
+        );
+        // The drawing buffer must match too, or the browser stretches a stale frame.
+        const buf = Math.abs((c as HTMLCanvasElement).width / devicePixelRatio - r.width);
+        return off <= 1 && buf <= 2
+          ? 'ok'
+          : `canvas ${JSON.stringify(r)} vs ${w}×${h}, buffer off by ${buf}`;
+      });
+    await expect.poll(gap).toBe('ok');
+    await page.getByRole('button', { name: /Sample data/ }).click();
+    await page.getByRole('radio', { name: 'Dark' }).click();
+    await expect.poll(gap).toBe('ok');
+    const size = page.viewportSize() ?? { width: 412, height: 839 };
+    await page.setViewportSize({ width: size.height, height: size.width }); // rotate to landscape
+    await expect.poll(gap).toBe('ok');
+    await page.setViewportSize(size); // and back
+    await expect.poll(gap).toBe('ok');
+  });
+
   test('every tap target is at least 44 px', async ({ page }) => {
     await openPrototype(page);
     await searchFor(page, '34');
@@ -279,6 +446,25 @@ test.describe('prototype (mobile)', () => {
   });
 });
 
+test.describe('prototype: quick map', () => {
+  test('without the full map (blocked here), the quick map shows the campus and blocks can be tapped', async ({
+    page,
+  }) => {
+    await page.route('**/assets/vendor/maplibre-*/**', (r) => r.abort());
+    await page.goto('/prototype');
+    const quick = page.locator('[data-ready]');
+    await expect(quick).toBeVisible();
+    await expect(page.getByRole('status')).toBeVisible(); // says the 3D map is not there (yet)
+    // Tap block 34's plate on the quick map.
+    await quick.locator('g[data-certainty]', { hasText: /^34$/ }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Block 34' })).toBeVisible();
+    // Search works too.
+    await page.getByRole('button', { name: 'Close' }).click();
+    await searchFor(page, 'library');
+    await expect(page.getByRole('button', { name: /Central Library/ })).toBeVisible();
+  });
+});
+
 test.describe('prototype: reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('camera jumps instead of flying, and the sheet settles at once', async ({ page }) => {
@@ -289,7 +475,7 @@ test.describe('prototype: reduced motion', () => {
       .first()
       .click();
     await page.waitForTimeout(60);
-    expect((await camera(page)).zoom).toBeGreaterThan(17);
+    expect((await camera(page)).zoom).toBeGreaterThan(16.6); // already there: no flight
   });
 });
 

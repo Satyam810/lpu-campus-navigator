@@ -14,7 +14,6 @@ import { CertaintyBadge, OpenStatus, type OpenState } from '../../ui/Badge/Badge
 import { BlockPlate } from '../../ui/BlockPlate/BlockPlate';
 import { BottomSheet, BottomSheetHost, type Snap } from '../../ui/BottomSheet/BottomSheet';
 import { Button, IconButton } from '../../ui/Button/Button';
-import type { Certainty } from '../../ui/certainty';
 import { Chip } from '../../ui/Chip/Chip';
 import { FingerpostBlade } from '../../ui/FingerpostBlade/FingerpostBlade';
 import { Icon } from '../../ui/Icon/Icon';
@@ -24,36 +23,23 @@ import { SegmentedControl } from '../../ui/SegmentedControl/SegmentedControl';
 import { Toast } from '../../ui/Toast/Toast';
 import { TrustNotice } from '../../ui/TrustNotice/TrustNotice';
 import type { CampusMap } from '../map/campus-map';
+import { CHIPS, chipTargets, type ChipName } from './chips';
 import { MapView } from './MapView';
 import { placeModel, routeTo, type PlaceModel, type Target } from './place-model';
 import styles from './Prototype.module.css';
 import { SAMPLE_LAWNS, SAMPLE_START, sampleCampus, sampleToLngLat } from './sample-campus';
 
 // Built once: the map must not be recreated on every render.
+performance.mark('proto:module');
 const PACK = sampleCampus();
 const LAWNS = SAMPLE_LAWNS.map((ring) => ring.map(sampleToLngLat));
 const GRAPH = buildRoutingGraph(PACK);
 const INDEX = createSearchIndex(PACK);
+performance.mark('proto:data');
 const SUGGESTED = ['34', '34-201', 'library', 'food'];
 const RECENT_KEY = 'proto.recent';
 
 type ThemeChoice = 'auto' | 'light' | 'dark' | 'sunlight';
-interface ChipResult {
-  key: string;
-  block?: string;
-  title: string;
-  detail: string;
-  target: Target;
-  certainty: Certainty;
-}
-const CHIP_CATEGORIES: Record<string, string[]> = {
-  blocks: ['academic'],
-  food: ['food'],
-  hostels: ['hostel'],
-  offices: ['office', 'admissions'],
-};
-const certaintyOf = (r: { verificationStatus: string }): Certainty =>
-  r.verificationStatus === 'field_verified' ? 'verified' : 'approximate';
 type RouteOk = Extract<RouteResult, { ok: true }>;
 
 const timeFmt = new Intl.DateTimeFormat('en-IN', {
@@ -129,9 +115,8 @@ export default function PrototypePage() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>(readRecent);
-  const [chip, setChip] = useState<string | null>(null);
+  const [chip, setChip] = useState<ChipName | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
-  const [roomNote, setRoomNote] = useState<{ room: string; floor: number } | null>(null);
   const [snap, setSnap] = useState<Snap>('half');
   const [route, setRoute] = useState<RouteOk | null>(null);
   const [routeFailure, setRouteFailure] = useState<string | null>(null);
@@ -172,53 +157,75 @@ export default function PrototypePage() {
     [target, now],
   );
 
-  const sheetPx = (s: Snap) => {
-    const H = rootRef.current?.clientHeight ?? window.innerHeight;
-    return s === 'peek' ? 220 : s === 'half' ? Math.round(H * 0.56) : H - 64;
-  };
-
-  const open = useCallback(
-    (
-      next: Target,
-      opts: { room?: { room: string; floor: number } | null; label?: string | undefined } = {},
-    ) => {
-      setSearching(false);
-      setChip(null);
-      setTarget(next);
-      setRoute(null);
-      setRouteFailure(null);
-      setChosenWayIn(null);
-      setRoomNote(opts.room ?? null);
-      setSnap('half');
-      if (opts.label) {
-        const list = [opts.label, ...readRecent().filter((r) => r !== opts.label)];
-        saveRecent(list);
-        setRecent(list.slice(0, 4));
-      }
-      const model = placeModel(PACK, GRAPH, next, SAMPLE_START, now);
-      if (!map || !model) return;
-      const bottom = Math.round((rootRef.current?.clientHeight ?? window.innerHeight) * 0.56);
-      map.showRoute(null);
-      if (model.buildingId) {
-        map.select(
-          model.buildingId,
-          model.waysIn.map((w) => ({ id: w.id, chosen: false })),
-        );
-        map.flyToBuilding(model.buildingId, bottom);
-      } else {
-        map.select(null);
-        map.flyToPoint(model.point, bottom);
-      }
+  // ---------- map follows the screen ----------
+  // Measured sheet heights (reported by the sheet) and the search bar's bottom edge
+  // tell the camera which part of the screen is really visible.
+  const [sheetHeights, setSheetHeights] = useState<Record<Snap, number> | null>(null);
+  const searchRef = useRef<HTMLButtonElement>(null);
+  const view = useCallback(
+    (s: Snap) => {
+      const H = rootRef.current?.clientHeight ?? window.innerHeight;
+      const fallback = { peek: 220, half: Math.round(H * 0.56), full: H - 64 };
+      return {
+        top: searchRef.current?.getBoundingClientRect().bottom ?? 76,
+        bottom: (sheetHeights ?? fallback)[s] + 8, // the floating sheet sits 8 px above the edge
+      };
     },
-    [map, now],
+    [sheetHeights],
   );
+
+  // Highlight: the chosen building and its ways in (the chosen one stands out).
+  useEffect(() => {
+    if (!map) return;
+    if (!place?.buildingId) {
+      map.select(null);
+      return;
+    }
+    map.select(
+      place.buildingId,
+      place.waysIn.map((w) => ({ id: w.id, chosen: w.id === chosenWayIn })),
+    );
+  }, [map, place, chosenWayIn]);
+
+  // Camera: the place (whole building and surroundings), or the whole route with its
+  // start, fitted between the search bar and the sheet. Not refitted at full height.
+  useEffect(() => {
+    if (!map) return;
+    if (!place) {
+      map.showRoute(null);
+      return;
+    }
+    if (snap === 'full') return;
+    const v = view(snap);
+    if (route) map.showRoute(route, v, place.buildingId);
+    else {
+      map.showRoute(null);
+      if (place.buildingId) map.flyToBuilding(place.buildingId, v);
+      else map.flyToPoint(place.point, v);
+    }
+  }, [map, place, route, snap, view]);
+
+  const sheetPx = (s: Snap) => view(s).bottom;
+
+  const open = useCallback((next: Target, opts: { label?: string | undefined } = {}) => {
+    setSearching(false);
+    setChip(null);
+    setTarget(next);
+    setRoute(null);
+    setRouteFailure(null);
+    setChosenWayIn(null);
+    setSnap('half');
+    if (opts.label) {
+      const list = [opts.label, ...readRecent().filter((r) => r !== opts.label)];
+      saveRecent(list);
+      setRecent(list.slice(0, 4));
+    }
+  }, []);
 
   const close = () => {
     setTarget(null);
     setRoute(null);
     setChosenWayIn(null);
-    map?.select(null);
-    map?.showRoute(null);
   };
 
   const startRoute = (entranceId?: string) => {
@@ -233,28 +240,12 @@ export default function PrototypePage() {
     setRoute(r);
     setChosenWayIn(r.entranceId ?? null);
     setSnap('peek');
-    if (map) {
-      if (place.buildingId)
-        map.select(
-          place.buildingId,
-          place.waysIn.map((w) => ({ id: w.id, chosen: w.id === r.entranceId })),
-        );
-      map.showRoute(r, sheetPx('peek'));
-    }
   };
 
   const endRoute = () => {
     setRoute(null);
     setChosenWayIn(null);
     setSnap('half');
-    if (map && place?.buildingId) {
-      map.showRoute(null);
-      map.select(
-        place.buildingId,
-        place.waysIn.map((w) => ({ id: w.id, chosen: false })),
-      );
-      map.flyToBuilding(place.buildingId, sheetPx('half'));
-    }
   };
 
   // ---------- search ----------
@@ -262,41 +253,7 @@ export default function PrototypePage() {
     () => (query.trim() ? INDEX.search(query, { limit: 8 }) : undefined),
     [query],
   );
-  const chipResults = useMemo((): ChipResult[] => {
-    if (!chip) return [];
-    if (chip === 'gates')
-      return PACK.entrances
-        .filter((e) => e.kind === 'gate')
-        .map((g) => ({
-          key: g.id,
-          title: g.name ?? g.id,
-          detail: t('proto.place.gateAccess'),
-          target: { type: 'gate', id: g.id },
-          certainty: certaintyOf(g),
-        }));
-    const wanted = CHIP_CATEGORIES[chip] ?? [];
-    return [
-      ...PACK.buildings
-        .filter((b) => wanted.includes(b.category))
-        .map((b) => ({
-          key: b.id,
-          ...(b.blockNo !== undefined && { block: b.blockNo }),
-          title: b.name,
-          detail: t(`proto.category.${b.category}`),
-          target: { type: 'building', id: b.id } as Target,
-          certainty: certaintyOf(b),
-        })),
-      ...PACK.places
-        .filter((p) => wanted.includes(p.category))
-        .map((p) => ({
-          key: p.id,
-          title: p.name,
-          detail: t(`proto.category.${p.category}`),
-          target: { type: 'place', id: p.id } as Target,
-          certainty: certaintyOf(p),
-        })),
-    ];
-  }, [chip, t]);
+  const chipResults = useMemo(() => (chip ? chipTargets(PACK, chip) : []), [chip]);
 
   const endsText = (r: SearchResult) => {
     const e = r.endsAt;
@@ -317,19 +274,41 @@ export default function PrototypePage() {
       : r.name;
 
   const pick = (r: SearchResult) => {
-    const room =
-      r.endsAt.kind === 'entrance' && r.endsAt.room?.label && r.endsAt.room.floor !== undefined
-        ? { room: r.endsAt.room.label, floor: r.endsAt.room.floor }
-        : null;
+    const e = r.endsAt;
+    if (
+      e.kind === 'entrance' &&
+      r.matchedBy === 'room' &&
+      e.room?.label &&
+      e.room.floor !== undefined
+    ) {
+      // A room gets its own card; directions still end at its block's entrance.
+      open(
+        { type: 'room', id: e.buildingId, room: e.room.label, floor: e.room.floor },
+        { label: e.room.label },
+      );
+      return;
+    }
     open(
       r.target.type === 'landmark'
         ? { type: 'place', id: r.target.id }
         : { type: r.target.type, id: r.target.id },
-      {
-        room,
-        label: room ? room.room : (r.blockNo ?? r.name),
-      },
+      { label: r.blockNo ?? r.name },
     );
+  };
+
+  /** Card title and subline: "Room 34-201" / "Floor 2 · Block 34" for rooms. */
+  const cardTitle = (p: PlaceModel) =>
+    p.room ? t('proto.place.roomTitle', { room: p.room.label }) : p.title;
+  const cardSub = (p: PlaceModel) => {
+    if (p.room && p.buildingName)
+      return p.room.floor
+        ? t('proto.place.roomFloor', { floor: p.room.floor, building: p.buildingName })
+        : t('proto.place.roomGround', { building: p.buildingName });
+    if (p.target.type === 'place' && p.buildingName)
+      return p.floor
+        ? t('proto.place.inBuilding', { building: p.buildingName, floor: p.floor })
+        : t('proto.place.inBuildingGround', { building: p.buildingName });
+    return t(`proto.category.${p.category}`, { defaultValue: p.category });
   };
 
   const hours = place ? hoursText(place.hours, now) : undefined;
@@ -354,6 +333,7 @@ export default function PrototypePage() {
         lawns={LAWNS}
         start={SAMPLE_START}
         onReady={setMap}
+        selectedId={place?.buildingId ?? null}
         onBuildingTap={(id) => {
           const b = PACK.buildings.find((x) => x.id === id);
           open({ type: 'building', id }, { label: b?.blockNo ?? b?.name });
@@ -362,12 +342,17 @@ export default function PrototypePage() {
 
       {/* ---------- top: search, chips, sample tag, map controls ---------- */}
       <div className={styles.top}>
-        <button type="button" className={styles.searchButton} onClick={() => setSearching(true)}>
+        <button
+          ref={searchRef}
+          type="button"
+          className={styles.searchButton}
+          onClick={() => setSearching(true)}
+        >
           <Icon name="search" />
           <span>{t('proto.search.placeholder')}</span>
         </button>
         <div className={styles.chips} role="group" aria-label={t('proto.chips.label')}>
-          {(['blocks', 'food', 'hostels', 'gates', 'offices'] as const).map((c) => (
+          {CHIPS.map((c) => (
             <Chip
               key={c}
               selected={chip === c}
@@ -453,6 +438,9 @@ export default function PrototypePage() {
                   if (v) setChip(null);
                 }}
                 autoFocus
+                {...(chip && {
+                  filter: { label: t(`proto.chips.${chip}`), onRemove: () => setChip(null) },
+                })}
               />
             </div>
           </div>
@@ -496,14 +484,17 @@ export default function PrototypePage() {
               </>
             )}
             {chip && !query.trim() && (
-              <ul className={styles.results} aria-label={t(`proto.chips.${chip}`)}>
+              <ul
+                className={styles.results}
+                aria-label={t('proto.search.filter', { name: t(`proto.chips.${chip}`) })}
+              >
                 {chipResults.map((r) => (
                   <li key={r.key}>
                     <ResultRow
                       {...(r.block !== undefined && { block: r.block })}
                       icon={chip === 'gates' ? 'directions' : 'door'}
                       title={r.title}
-                      detail={r.detail}
+                      detail={t(r.categoryKey, { defaultValue: '' })}
                       certainty={r.certainty}
                       onSelect={() => open(r.target, { label: r.title })}
                     />
@@ -557,9 +548,16 @@ export default function PrototypePage() {
       {place && (
         <BottomSheetHost>
           <BottomSheet
-            label={route ? t('proto.route.label') : place.title}
+            label={route ? t('proto.route.label') : cardTitle(place)}
             snap={snap}
             onSnapChange={setSnap}
+            onHeights={(h) =>
+              setSheetHeights((old) =>
+                old && Math.abs(old.peek - h.peek) < 2 && Math.abs(old.half - h.half) < 2
+                  ? old
+                  : { ...h },
+              )
+            }
             header={
               route ? (
                 <div className={styles.routeHead}>
@@ -604,17 +602,8 @@ export default function PrototypePage() {
                       </span>
                     )}
                     <div className={styles.placeTitles}>
-                      <h1 className={styles.placeTitle}>{place.title}</h1>
-                      <p className={styles.placeSub}>
-                        {place.target.type === 'place' && place.buildingName
-                          ? place.floor
-                            ? t('proto.place.inBuilding', {
-                                building: place.buildingName,
-                                floor: place.floor,
-                              })
-                            : t('proto.place.inBuildingGround', { building: place.buildingName })
-                          : t(`proto.category.${place.category}`, { defaultValue: place.category })}
-                      </p>
+                      <h1 className={styles.placeTitle}>{cardTitle(place)}</h1>
+                      <p className={styles.placeSub}>{cardSub(place)}</p>
                     </div>
                     <IconButton icon="close" label={t('proto.place.close')} onClick={close} />
                   </div>
@@ -700,10 +689,14 @@ export default function PrototypePage() {
                 ) : place.buildingId ? (
                   <p className={styles.note}>{t('proto.place.noWaysIn')}</p>
                 ) : null}
-                {roomNote ? (
+                {place.room && place.buildingName ? (
                   <p className={styles.ends}>
                     <span className={styles.routeTick} aria-hidden="true" />
-                    {t('proto.place.room', { room: roomNote.room, floor: roomNote.floor })}
+                    {t('proto.place.roomEnds', {
+                      building: place.buildingName,
+                      room: place.room.label,
+                      floor: place.room.floor,
+                    })}
                   </p>
                 ) : place.buildingId ? (
                   <p className={styles.ends}>

@@ -72,12 +72,15 @@ export function BottomSheet({
   onSnapChange,
   header,
   children,
+  onHeights,
 }: {
   label: string;
   snap: Snap;
   onSnapChange: (snap: Snap) => void;
   header?: ReactNode;
   children?: ReactNode;
+  /** Reports the measured height of each snap (px), e.g. to keep map content above the sheet. */
+  onHeights?: (heights: Record<Snap, number>) => void;
 }) {
   const { t } = useTranslation();
   const sheet = useRef<HTMLElement>(null);
@@ -97,9 +100,11 @@ export function BottomSheet({
   const justDragged = useRef(false);
   const snapRef = useRef(snap);
   const onSnapChangeRef = useRef(onSnapChange);
+  const onHeightsRef = useRef(onHeights);
   useEffect(() => {
     snapRef.current = snap;
     onSnapChangeRef.current = onSnapChange;
+    onHeightsRef.current = onHeights;
   });
   const [contentHeight, setContentHeight] = useState<number>();
 
@@ -148,6 +153,7 @@ export function BottomSheet({
       const full = Math.max(200, H - TOP_GAP);
       const half = Math.max(Math.min(full, Math.round(H * 0.56)), head);
       heights.current = { peek: Math.min(head, half), half, full };
+      onHeightsRef.current?.(heights.current);
       el.style.height = `${full}px`;
       const target = heights.current[snap];
       if (pos.current.x === 0) {
