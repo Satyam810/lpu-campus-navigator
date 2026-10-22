@@ -72,6 +72,8 @@ export interface CampusMapOptions {
   start: LngLat | null;
   /** Called when someone taps a building on the map. */
   onBuildingTap?: (buildingId: string) => void;
+  /** Any tap on the map, with where it was (label mode marks entrances this way). */
+  onMapTap?: (point: LngLat) => void;
   labels: { block: (no: string) => string; name: (buildingId: string) => string };
   reducedMotion: () => boolean;
 }
@@ -91,6 +93,8 @@ export interface CampusMap {
   /** For tests: the start point on screen. */
   startScreenBox(): ScreenBox;
   resize(): void;
+  /** Replace the campus data in place (e.g. after an admin label is saved). */
+  setPack(pack: CampusPack): void;
   setPitched(pitched: boolean): void;
   recentre(bottomPaddingPx: number): void;
   repaint(): void;
@@ -148,9 +152,10 @@ const { Map: MlMap, Marker } = await loadMapLibre();
 
 export function createCampusMap(o: CampusMapOptions): CampusMap {
   const c = colours();
-  const buildings = buildingsGeoJson(o.pack);
-  const featureId = new Map(buildings.features.map((f) => [f.properties.id, f.id as number]));
-  const [w, s, e, n] = o.pack.campus.bounds;
+  let pack = o.pack;
+  const buildings = buildingsGeoJson(pack);
+  let featureId = new Map(buildings.features.map((f) => [f.properties.id, f.id as number]));
+  const [w, s, e, n] = pack.campus.bounds;
   const empty = { type: 'FeatureCollection', features: [] } as const;
 
   const style: StyleSpecification = {
@@ -318,7 +323,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
   };
 
   // The campus fitted to the screen (the quick map uses the same view).
-  const opening = openingCamera(o.pack, o.container.clientWidth || window.innerWidth);
+  const opening = openingCamera(pack, o.container.clientWidth || window.innerWidth);
   const map = new MlMap({
     container: o.container,
     style,
@@ -339,30 +344,39 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
 
   // ---------- HTML labels ----------
   const labelEls = new Map<string, { marker: MlMarker; el: HTMLElement; height: number }>();
-  for (const b of o.pack.buildings) {
-    // No label for a building with neither a block number nor a real name.
-    if (!b.blockNo && isUnnamed(b.name)) continue;
-    const el = document.createElement('div');
-    el.className = styles.label ?? '';
-    if (!b.blockNo) el.dataset.nameOnly = 'true';
-    el.dataset.certainty = b.verificationStatus === 'field_verified' ? 'verified' : 'approximate';
-    const plate = document.createElement('span');
-    plate.className = styles.plate ?? '';
-    plate.textContent = b.blockNo ?? '';
-    const name = document.createElement('span');
-    name.className = styles.name ?? '';
-    name.textContent = o.labels.name(b.id);
-    el.append(plate, name);
-    el.setAttribute('aria-hidden', 'true');
-    el.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      o.onBuildingTap?.(b.id);
-    });
-    const marker = new Marker({ element: el, anchor: 'bottom' })
-      .setLngLat(centroid(b.footprint[0] as LngLat[]))
-      .addTo(map);
-    labelEls.set(b.id, { marker, el, height: b.heightM ?? 10 });
-  }
+  const buildLabels = () => {
+    for (const { marker } of labelEls.values()) marker.remove();
+    labelEls.clear();
+    for (const b of pack.buildings) {
+      // No label for a building with neither a block number nor a real name.
+      if (!b.blockNo && isUnnamed(b.name)) continue;
+      const el = document.createElement('div');
+      el.className = styles.label ?? '';
+      if (!b.blockNo) el.dataset.nameOnly = 'true';
+      el.dataset.certainty = b.verificationStatus === 'field_verified' ? 'verified' : 'approximate';
+      const plate = document.createElement('span');
+      plate.className = styles.plate ?? '';
+      plate.textContent = b.blockNo ?? '';
+      const name = document.createElement('span');
+      name.className = styles.name ?? '';
+      name.textContent = b.name;
+      el.append(plate, name);
+      el.setAttribute('aria-hidden', 'true');
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        // A tap on the plate is a tap on the map there too (label mode marks doors so).
+        const r = map.getCanvas().getBoundingClientRect();
+        const at = map.unproject([ev.clientX - r.left, ev.clientY - r.top]);
+        o.onMapTap?.([at.lng, at.lat]);
+        o.onBuildingTap?.(b.id);
+      });
+      const marker = new Marker({ element: el, anchor: 'bottom' })
+        .setLngLat(centroid(b.footprint[0] as LngLat[]))
+        .addTo(map);
+      labelEls.set(b.id, { marker, el, height: b.heightM ?? 10 });
+    }
+  };
+  buildLabels();
   let selectedId: string | null = null;
   const placeLabels = () => {
     const zoom = map.getZoom();
@@ -374,6 +388,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
   };
   map.on('move', placeLabels);
 
+  map.on('click', (ev) => o.onMapTap?.([ev.lngLat.lng, ev.lngLat.lat]));
   map.on('click', 'buildings', (ev) => {
     const id = ev.features?.[0]?.properties?.id;
     if (typeof id === 'string') o.onBuildingTap?.(id);
@@ -439,7 +454,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       src?.setData(
         pointsGeoJson(
           entrances.flatMap(({ id, chosen }) => {
-            const en = o.pack.entrances.find((x) => x.id === id);
+            const en = pack.entrances.find((x) => x.id === id);
             return en ? [{ point: en.point, properties: { chosen } }] : [];
           }),
         ) as never,
@@ -447,7 +462,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       placeLabels();
     },
     flyToBuilding(buildingId, view) {
-      const b = o.pack.buildings.find((x) => x.id === buildingId);
+      const b = pack.buildings.find((x) => x.id === buildingId);
       if (b) fit(expand(b.footprint[0] as LngLat[], SURROUNDINGS_M), view, 52, 18.4);
     },
     flyToPoint(point, view) {
@@ -455,9 +470,9 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
     },
     showRoute(route, view = { top: 0, bottom: 0 }, buildingId) {
       const src = map.getSource('route') as GeoJSONSource | undefined;
-      src?.setData((route ? routeGeoJson(o.pack, route) : empty) as never);
+      src?.setData((route ? routeGeoJson(pack, route) : empty) as never);
       if (!route) return;
-      const b = buildingId ? o.pack.buildings.find((x) => x.id === buildingId) : undefined;
+      const b = buildingId ? pack.buildings.find((x) => x.id === buildingId) : undefined;
       const points = [...route.path, ...((b?.footprint[0] as LngLat[] | undefined) ?? [])];
       fit(expand(points, SURROUNDINGS_M / 2), view, 42, 18.6);
     },
@@ -471,7 +486,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       };
     },
     buildingScreenBox(buildingId) {
-      const b = o.pack.buildings.find((x) => x.id === buildingId);
+      const b = pack.buildings.find((x) => x.id === buildingId);
       if (!b) return undefined;
       const box = this.screenBox(b.footprint[0] as LngLat[]);
       const lift =
@@ -485,6 +500,23 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
     },
     resize() {
       map.resize();
+    },
+    setPack(next) {
+      pack = next;
+      const fc = buildingsGeoJson(pack);
+      featureId = new Map(fc.features.map((f) => [f.properties.id, f.id as number]));
+      (map.getSource('buildings') as GeoJSONSource | undefined)?.setData(fc as never);
+      (map.getSource('walkways') as GeoJSONSource | undefined)?.setData(
+        walkwaysGeoJson(pack) as never,
+      );
+      buildLabels();
+      if (selectedId) {
+        const id = featureId.get(selectedId);
+        if (id !== undefined) map.setFeatureState({ source: 'buildings', id }, { selected: true });
+        const lab = labelEls.get(selectedId);
+        if (lab) lab.el.dataset.selected = 'true';
+      }
+      placeLabels();
     },
     setPitched(pitched) {
       const opts = { pitch: pitched ? 50 : 0 };

@@ -90,7 +90,7 @@ await check('database is marked and the production guard is on', async () => {
   const [guards] = await sql<
     { n: number }[]
   >`select count(*)::int n from pg_trigger where tgname = 'production_guard'`;
-  expect(guards?.n === 14, `${guards?.n ?? 0} of 14 guard triggers present`);
+  expect(guards?.n === 16, `${guards?.n ?? 0} of 16 guard triggers present`);
   const locked = mark.environment === 'production' && !mark.verified;
   return `${mark.environment}; ${locked ? 'LOCKED until a backup + restore test succeeds' : mark.verified ? `backup verified ${mark.verified}` : 'no backup needed'}`;
 });

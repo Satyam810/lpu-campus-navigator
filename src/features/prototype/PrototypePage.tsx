@@ -24,13 +24,13 @@ import { TrustNotice } from '../../ui/TrustNotice/TrustNotice';
 import type { CampusMap } from '../map/campus-map';
 import { CHIPS, chipTargets, type ChipName } from './chips';
 import { MapView } from './MapView';
+import { searchHints } from './search-hints';
 import { placeModel, routeTo, type PlaceModel, type Target } from './place-model';
 import styles from './Prototype.module.css';
 import { dataChoice, loadLpuData, sampleData, type CampusData } from './campus-data';
 import { isUnnamed } from '../../core/pack/names';
 
 performance.mark('proto:module');
-const SUGGESTED = ['34', '34-201', 'library', 'food'];
 const RECENT_KEY = 'proto.recent';
 
 type ThemeChoice = 'auto' | 'light' | 'dark' | 'sunlight';
@@ -139,6 +139,8 @@ export default function PrototypePage() {
 
 function PrototypeScreen({ data }: { data: CampusData }) {
   const { pack: PACK, lawns: LAWNS, graph: GRAPH, index: INDEX, start: START } = data;
+  // Suggestions and hints from this campus's own data (no "try 34" without a block 34).
+  const hints = useMemo(() => searchHints(PACK), [PACK]);
   const { t } = useTranslation();
   const hoursText = useHoursText();
   const [theme, setThemeState] = useState<ThemeChoice>(initialTheme);
@@ -519,7 +521,7 @@ function PrototypeScreen({ data }: { data: CampusData }) {
                 <section className={styles.suggest} aria-label={t('proto.search.suggested')}>
                   <h2>{t('proto.search.suggested')}</h2>
                   <div className={styles.suggestRow}>
-                    {SUGGESTED.map((s) => (
+                    {hints.suggestions.map((s) => (
                       <button
                         key={s}
                         type="button"
@@ -579,7 +581,11 @@ function PrototypeScreen({ data }: { data: CampusData }) {
                 </ul>
               ) : (
                 <div className={styles.none}>
-                  <p>{t('proto.search.none', { query })}</p>
+                  <p>
+                    {hints.exampleBlock
+                      ? t('proto.search.none', { query, block: hints.exampleBlock })
+                      : t('proto.search.noneNoBlocks', { query })}
+                  </p>
                   {response.suggestions.length > 0 && (
                     <div className={styles.suggestRow}>
                       {response.suggestions.map((s) => (
@@ -782,9 +788,16 @@ function PrototypeScreen({ data }: { data: CampusData }) {
                         ? t('proto.place.verified', {
                             date: dateFmt.format(new Date(place.verifiedAt)),
                           })
-                        : t('proto.place.unverified')}
-                      {place.source.dataSource === 'osm' && (
-                        <> {t('proto.osm.source', { id: place.source.osmId ?? '' })}</>
+                        : place.source.dataSource === 'manual'
+                          ? t('proto.labels.fromMemory')
+                          : t('proto.place.unverified')}
+                      {place.source.osmId && (
+                        <>
+                          {' '}
+                          {place.source.dataSource === 'manual'
+                            ? t('proto.labels.shapeFromOsm', { id: place.source.osmId })
+                            : t('proto.osm.source', { id: place.source.osmId })}
+                        </>
                       )}
                     </dd>
                   </div>

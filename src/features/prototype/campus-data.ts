@@ -9,6 +9,8 @@ import type { LngLat } from '../../core/geo/distance';
 import { campusPackSchema, type CampusPack } from '../../core/pack/schema';
 import { buildRoutingGraph, type RoutingGraph } from '../../core/routing/graph';
 import { createSearchIndex, type SearchIndex } from '../../core/search/search';
+import { applyLabels, type CampusLabels } from '../labels/apply-labels';
+import { createLabelsApi } from '../labels/labels-api';
 import { SAMPLE_LAWNS, SAMPLE_START, sampleCampus, sampleToLngLat } from './sample-campus';
 
 export const LPU_PACK_URL = '/data/lpu-osm.pack.json';
@@ -21,18 +23,21 @@ export interface CampusData {
   start: LngLat | null;
   graph: RoutingGraph;
   index: SearchIndex;
+  /** The OpenStreetMap pack before labels, and the labels laid over it (real campus only). */
+  osmPack?: CampusPack;
+  labels?: CampusLabels;
 }
 
 export function dataChoice(search: string): 'sample' | 'lpu' {
   return new URLSearchParams(search).get('data') === 'sample' ? 'sample' : 'lpu';
 }
 
-const withIndexes = (
+export const withIndexes = (
   kind: CampusData['kind'],
   pack: CampusPack,
   lawns: LngLat[][],
   start: LngLat | null,
-) => ({
+): CampusData => ({
   kind,
   pack,
   lawns,
@@ -52,10 +57,18 @@ export function sampleData(): CampusData {
   return sample;
 }
 
+/** OSM pack plus admin labels (approximate). Labels are optional: without them the map still works. */
 export async function loadLpuData(fetcher: typeof fetch = fetch): Promise<CampusData> {
-  const res = await fetcher(LPU_PACK_URL);
+  const [res, labels] = await Promise.all([
+    fetcher(LPU_PACK_URL),
+    createLabelsApi(fetcher, null).fetchLabels(),
+  ]);
   if (!res.ok) throw new Error(`Campus data not available (${res.status})`);
   const parsed = campusPackSchema.safeParse(await res.json());
   if (!parsed.success) throw new Error('Campus data is not valid');
-  return withIndexes('osm', parsed.data, [], null);
+  return {
+    ...withIndexes('osm', applyLabels(parsed.data, labels), [], null),
+    osmPack: parsed.data,
+    labels,
+  };
 }

@@ -15,12 +15,18 @@ if (!root) throw new Error('Missing #root element in index.html');
 // they are not part of the app's start-up code. /kit now opens the prototype.
 const PrototypePage = lazy(() => import('./features/prototype/PrototypePage'));
 const KitPage = lazy(() => import('./features/kit/KitPage'));
+// Admin label mode: not linked from the app; the database decides who may write.
+const LabelModePage = lazy(() => import('./features/labels/LabelModePage'));
 const path = window.location.pathname.replace(/\/$/, '');
 if (path === '/kit') window.history.replaceState(null, '', `/prototype${window.location.search}`);
 const page =
   path === '/prototype' || path === '/kit' ? (
     <Suspense fallback={null}>
       <PrototypePage />
+    </Suspense>
+  ) : path === '/admin/label' ? (
+    <Suspense fallback={null}>
+      <LabelModePage />
     </Suspense>
   ) : path === '/kit/specs' ? (
     <Suspense fallback={null}>

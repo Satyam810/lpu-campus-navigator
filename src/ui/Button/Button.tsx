@@ -3,6 +3,8 @@ import { Icon, type IconName } from '../Icon/Icon';
 import styles from './Button.module.css';
 
 type NativeProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'className'>;
+/** A plain button unless it submits a form on purpose. */
+type ButtonType = 'button' | 'submit';
 
 /**
  * primary: the one main action on a screen (navy plate, like a sign).
@@ -14,9 +16,11 @@ export function Button({
   wide = false,
   loading = false,
   disabled,
+  type = 'button',
   children,
   ...rest
 }: NativeProps & {
+  type?: ButtonType;
   variant?: 'primary' | 'secondary' | 'quiet';
   icon?: IconName;
   wide?: boolean;
@@ -26,7 +30,7 @@ export function Button({
 }) {
   return (
     <button
-      type="button"
+      type={type}
       className={styles.button}
       data-variant={variant}
       data-wide={wide || undefined}

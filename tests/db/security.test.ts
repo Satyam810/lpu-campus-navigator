@@ -84,11 +84,12 @@ describe('blanket rules', () => {
     expect(result.rows).toEqual([]);
   });
 
-  it('the public (anon) role cannot run any function in public except health_check', async () => {
+  it('the public (anon) role can run only health_check and campus_labels in public', async () => {
+    // An explicit allowlist: both are read-only and return nothing private.
     const result = await t.db.query<{ proname: string }>(
       `select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-         and p.proname not like 'st\\_%' and p.proname <> 'health_check'`,
+         and p.proname not like 'st\\_%' and p.proname not in ('health_check', 'campus_labels')`,
     );
     expect(result.rows).toEqual([]);
   });

@@ -32,7 +32,8 @@
     "kit:shots": "tsx scripts/kit-screenshots.ts",
     "proto:shots": "tsx scripts/prototype-screenshots.ts",
     "measure:load": "tsx scripts/measure-load.ts",
-    "osm:pack": "tsx scripts/import-osm.ts pack"
+    "osm:pack": "tsx scripts/import-osm.ts pack",
+    "labels:shots": "tsx scripts/label-screenshots.ts"
   },
   "dependencies": {
     "@fontsource-variable/anek-latin": "^5.3.0",
