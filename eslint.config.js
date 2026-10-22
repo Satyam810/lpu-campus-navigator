@@ -12,6 +12,7 @@ export default tseslint.config(
       'test-results',
       'tests/fixtures/boundaries/**',
       'supabase/functions/_shared/server.bundle.js',
+      'docs/design/directions/**', // static design mocks, not app code
     ],
   },
   js.configs.recommended,

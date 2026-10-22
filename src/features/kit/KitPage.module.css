@@ -1,0 +1,309 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) var(--space-7);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+  border-bottom: var(--line-width-strong) solid var(--color-text);
+}
+
+.signRow {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-stretch: var(--stretch-label);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+.lede {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-stretch: var(--stretch-label);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+.note {
+  max-width: 34em;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4) var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.results {
+  margin: 0 calc(-1 * var(--space-4));
+  border-top: var(--line-solid) var(--color-line);
+}
+
+.card {
+  width: 100%;
+  padding: var(--space-4);
+  border: var(--line-solid) var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+/* Contrast table */
+.contrast {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.contrast caption {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
+.contrast th,
+.contrast td {
+  padding: var(--space-2) var(--space-1);
+  border-bottom: var(--line-solid) var(--color-line);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.contrast thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.contrast tbody th {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-weight: var(--weight-medium);
+}
+
+.contrast tr[data-pass='false'] td {
+  color: var(--color-danger);
+  font-weight: var(--weight-strong);
+}
+
+.swatch {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-plate);
+  font-weight: var(--weight-strong);
+}
+
+.swatchBar {
+  width: 1.25rem;
+  height: 0.3125rem;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.min {
+  color: var(--color-text-muted);
+}
+
+/* Type scale */
+.typeScale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.typeScale p {
+  margin: 0;
+}
+
+.tPlate {
+  font-size: var(--text-plate-lg);
+  font-stretch: var(--stretch-plate);
+  font-weight: var(--weight-plate);
+  line-height: 1;
+}
+
+.tXl {
+  font-size: var(--text-xl);
+  font-stretch: var(--stretch-label);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+.tLg {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+
+.tMd {
+  max-width: 34em;
+}
+
+.tSm {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Map legend */
+.legend {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.legend > div {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.legend dt {
+  flex: none;
+}
+
+.legend dd {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* Phone-sized map demo */
+.phone {
+  position: relative;
+  height: 34rem;
+  margin: 0 calc(-1 * var(--space-4));
+  border-block: var(--line-solid) var(--color-line);
+}
+
+.phone > div {
+  height: 100%;
+}
+
+.sketch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ground {
+  fill: var(--color-map-ground);
+}
+
+.building {
+  fill: var(--color-map-building);
+  stroke: var(--color-line-uncertain);
+  stroke-width: 1.5;
+}
+
+.walk {
+  fill: none;
+  stroke: var(--color-line-uncertain);
+  stroke-width: 2;
+}
+
+.routeCasing {
+  fill: none;
+  stroke: var(--color-route-casing);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route {
+  fill: none;
+  stroke: var(--color-route);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+
+.entrance {
+  fill: var(--color-text);
+}
+
+.accuracy {
+  fill: var(--color-position);
+  fill-opacity: 0.14;
+  stroke: var(--color-position);
+  stroke-width: 1.5;
+}
+
+.dot {
+  fill: var(--color-position);
+  stroke: var(--color-surface);
+  stroke-width: 3;
+}
+
+.controls {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.placeHead {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.placeTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xl);
+  font-stretch: var(--stretch-label);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+.placeEnds {
+  margin: 0 0 var(--space-4);
+}

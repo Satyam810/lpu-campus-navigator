@@ -1,0 +1,25 @@
+.group {
+  display: inline-flex;
+  padding: 3px;
+  border: var(--line-width) solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.option {
+  min-height: calc(var(--tap-min) - 6px);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.option[aria-checked='true'] {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}

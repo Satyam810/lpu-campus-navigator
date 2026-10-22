@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Direction A: Enamel</title>
+<style>
+  @font-face { font-family: 'Anek'; src: url(./anek.woff2) format('woff2-variations'); font-weight: 100 800; font-stretch: 75% 125%; }
+  :root {
+    --navy: #1b2a4a; --navy-2: #2c3f66; --sarson: #f4c20d; --ink-2: #485468;
+    --ground: #e6ebe7; --hair: #d6ddd9; --blue: #2b6cb0; --green: #1f7a4d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #c9d0cc; }
+  body { font-family: 'Anek', system-ui, sans-serif; color: var(--navy); }
+  .screen { position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--ground); }
+  svg.map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* Search: one calm white bar, like Apple's, with the plate motif as the leading icon. */
+  .search {
+    position: absolute; top: 54px; left: 12px; right: 12px; height: 52px;
+    display: flex; align-items: center; gap: 10px; padding: 0 8px 0 14px;
+    background: #fff; border-radius: 16px;
+    box-shadow: 0 1px 0 rgb(27 42 74 / .06), 0 8px 24px -6px rgb(27 42 74 / .28);
+  }
+  .search .q { flex: 1; font-size: 17px; font-weight: 460; color: var(--ink-2); }
+  .search svg { flex: none; }
+  .me { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #eef2f0; }
+
+  .tag { position: absolute; top: 116px; left: 12px; padding: 5px 10px 5px 8px; display: flex; gap: 6px; align-items: center;
+    font-size: 12.5px; font-weight: 560; background: rgb(255 255 255 / .9); border: 1.5px dashed var(--ink-2); border-radius: 8px; }
+
+  .controls { position: absolute; right: 12px; top: 116px; display: grid; gap: 1px; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 8px 20px -6px rgb(27 42 74 / .3); background: var(--hair); }
+  .controls div { width: 46px; height: 46px; display: grid; place-items: center; background: #fff; font-weight: 700; font-size: 13px; font-stretch: 85%; }
+
+  /* Plate standing on its building, the map's own marker. */
+  .pin { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+  .pin .plate { padding: 0 9px; height: 40px; min-width: 44px; }
+  .pin .stalk { width: 3px; height: 18px; background: var(--navy); }
+  .pin .foot { width: 10px; height: 4px; border-radius: 50%; background: rgb(27 42 74 / .35); }
+  .mini { position: absolute; transform: translate(-50%, -50%); height: 22px; min-width: 24px; padding: 0 5px; font-size: 13px;
+    border-radius: 4px; background: rgb(255 255 255 / .92); color: var(--navy); font-weight: 700; font-stretch: 78%;
+    display: grid; place-items: center; box-shadow: 0 0 0 1.5px var(--navy) inset; }
+
+  .plate { position: relative; display: inline-grid; place-items: center; background: var(--navy); color: #fff; border-radius: 5px;
+    font-weight: 740; font-stretch: 75%; line-height: 1; }
+  .plate::after { content: ''; position: absolute; inset: 3px; border: 1.5px solid #fff; border-radius: 3px; opacity: .85; }
+  .plate.dashed::after { border-style: dashed; }
+  .pin .plate { font-size: 26px; }
+
+  /* Floating sheet at half height, inset from the edges like iOS. */
+  .sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 392px; background: #fff; border-radius: 30px;
+    box-shadow: 0 -1px 0 rgb(27 42 74 / .05), 0 -10px 40px -10px rgb(27 42 74 / .35); padding: 8px 20px 20px; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: #c5ccd6; margin: 0 auto 14px; }
+  .head { display: flex; gap: 14px; align-items: center; }
+  .head .plate { width: 64px; height: 64px; font-size: 40px; }
+  .title { font-size: 30px; font-weight: 700; font-stretch: 82%; line-height: 1; letter-spacing: -.005em; }
+  .sub { margin-top: 5px; font-size: 15px; color: var(--ink-2); font-weight: 460; }
+  .close { margin-left: auto; align-self: flex-start; width: 34px; height: 34px; border-radius: 50%; background: #eef2f0; display: grid; place-items: center; }
+  .facts { display: flex; gap: 16px; margin: 16px 0 14px; font-size: 15px; font-weight: 540; }
+  .facts .open { color: var(--green); }
+  .ends { display: flex; gap: 10px; align-items: flex-start; padding: 12px 0; border-top: 1.5px solid var(--hair); border-bottom: 1.5px solid var(--hair);
+    font-size: 15.5px; line-height: 1.4; }
+  .ends .tick { flex: none; width: 18px; height: 6px; margin-top: 7px; border-radius: 2px; background: var(--sarson); box-shadow: 0 0 0 1.5px var(--navy); }
+  .ends b { font-weight: 640; }
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+  .go { flex: 1; height: 54px; border-radius: 16px; background: var(--navy); color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 18px; font-weight: 640; font-stretch: 85%; }
+  .go small { font-weight: 460; opacity: .8; font-size: 15px; }
+  .round { width: 54px; height: 54px; border-radius: 16px; border: 1.5px solid #c5ccd6; display: grid; place-items: center; }
+  .doors { margin-top: 16px; display: grid; gap: 10px; font-size: 15px; }
+  .door { display: flex; align-items: center; gap: 10px; }
+  .door .badge { margin-left: auto; font-size: 12.5px; font-weight: 640; padding: 3px 7px; border-radius: 5px; border: 1.5px solid currentColor; }
+  .door .ok { color: var(--green); }
+  .door .approx { color: var(--ink-2); border-style: dashed; }
+  .glyph { width: 30px; height: 30px; border: 1.5px solid var(--navy); border-radius: 5px; display: grid; place-items: center; }
+  .glyph.dashed { border-style: dashed; }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+  <svg class="map" id="map"></svg>
+
+  <div class="search">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2.2" stroke-linecap="square"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.2 15.2 20 20"/></svg>
+    <span class="q">Block, room or place</span>
+    <span class="me"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2" stroke-linecap="square"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg></span>
+  </div>
+  <div class="tag"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#485468" stroke-width="2.4"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 11v6M12 7.5v.01"/></svg>Sample data</div>
+  <div class="controls"><div>2D</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg></div></div>
+
+  <div id="overlays"></div>
+
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="head">
+      <span class="plate">34</span>
+      <div>
+        <div class="title">Block 34</div>
+        <div class="sub">Academic block</div>
+      </div>
+      <span class="close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+    </div>
+    <div class="facts"><span class="open">Open until 8:00 pm</span><span>6 min walk</span><span style="color:#485468">450 m</span></div>
+    <div class="ends"><span class="tick"></span><span>Directions end at the <b>main entrance</b>. Room 34&#8209;201 is on floor 2.</span></div>
+    <div class="actions">
+      <div class="go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5ZM9 14v-3h5.5M12.5 8.5 15 11l-2.5 2.5"/></svg>Directions</div>
+      <div class="round"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5M5 13v8h14v-8"/></svg></div>
+      <div class="round"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></div>
+    </div>
+    <div class="doors">
+      <div class="door"><span class="glyph"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2.2"><path d="M5 21h14M7 21V3h10v18M14 12h.01"/></svg></span>Main entrance, south side<span class="badge ok">Verified</span></div>
+      <div class="door"><span class="glyph dashed"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2.2"><path d="M5 21h14M7 21V3h10v18M14 12h.01"/></svg></span>East entrance<span class="badge approx">Approximate</span></div>
+    </div>
+  </div>
+</div>
+<script src="./campus-sketch.js"></script>
+<script>
+  const out = drawCampus(document.getElementById('map'), {
+    ground: '#e6ebe7', lawn: '#d5e3d3', road: '#ffffff', roadEdge: '#d3dbd6', roadWidth: 13, walk: '#9aa6b5',
+    roof: '#ffffff', wallLight: '#dfe5ec', wallDark: '#c3ccd8', edge: '#b4bfcc', shadow: 'rgb(27 42 74 / .10)',
+    selected: '34', selRoof: '#2c3f66', selWallLight: '#22345a', selWallDark: '#16233d', selEdge: '#1b2a4a',
+    route: '#f4c20d', routeCasing: '#1b2a4a', position: '#2b6cb0',
+  }, { pitch: 50, bearing: -18, scale: 1.22, cx: 200, cy: 250, ox: 195, oy: 330 });
+  const ov = document.getElementById('overlays');
+  const [px, py] = out.anchors['34'];
+  ov.insertAdjacentHTML('beforeend', `<div class="pin" style="left:${px}px;top:${py - 6}px"><span class="plate">34</span><span class="stalk"></span><span class="foot"></span></div>`);
+  // Never put a label under the search bar, the controls or the sheet.
+  const blocked = [[0, 40, 390, 150], [300, 110, 390, 220], [0, 140, 140, 160], [0, 440, 390, 844]];
+  for (const id of ['33', '35', '32', '36', '37', '30', '31', 'BH2', '38']) {
+    const [x, y] = out.anchors[id];
+    if (x < 22 || x > 368) continue;
+    if (blocked.some(([a, b, c, d]) => x > a - 16 && x < c + 16 && y > b - 14 && y < d + 14)) continue;
+    ov.insertAdjacentHTML('beforeend', `<span class="mini" style="left:${x}px;top:${y}px">${id}</span>`);
+  }
+</script>
+</body>
+</html>

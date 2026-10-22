@@ -48,7 +48,8 @@ module.exports = {
       name: 'not-to-unresolvable',
       severity: 'error',
       from: {},
-      to: { couldNotResolve: true },
+      // Vite build-time imports (e.g. "…?worker&url") are resolved by Vite, not by Node.
+      to: { couldNotResolve: true, pathNot: '[?](worker|url|raw|inline)' },
     },
   ],
   options: {

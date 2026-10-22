@@ -41,7 +41,8 @@ export type RouteStart =
 
 export interface RouteRequest {
   start: RouteStart;
-  destination: { type: 'building' | 'place' | 'landmark'; id: string };
+  /** `entranceId`: end at this entrance of the building instead of the best one. */
+  destination: { type: 'building' | 'place' | 'landmark'; id: string; entranceId?: string };
   now: Date;
 }
 
@@ -213,8 +214,13 @@ export function planRoute(graph: RoutingGraph, request: RouteRequest): RouteResu
     const buildingId = place?.buildingId ?? id;
     const building = pack.buildings.find((b) => b.id === buildingId);
     if (!building) return { ok: false, reason: 'unknown_destination' };
-    const publicEntrances = (graph.entrancesByBuilding.get(building.id) ?? []).filter(
-      (e) => e.access === 'public' && walksThrough(e),
+    const chosen = request.destination.entranceId;
+    const ownEntrances = graph.entrancesByBuilding.get(building.id) ?? [];
+    if (chosen !== undefined && !ownEntrances.some((e) => e.id === chosen)) {
+      return { ok: false, reason: 'unknown_destination' };
+    }
+    const publicEntrances = ownEntrances.filter(
+      (e) => e.access === 'public' && walksThrough(e) && (chosen === undefined || e.id === chosen),
     );
     if (publicEntrances.length === 0) return { ok: false, reason: 'no_public_entrance' };
     const buildingState = stateOf(building.scheduleId, [closureKey('building', building.id)]);

@@ -1,0 +1,123 @@
+.button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-5);
+  border: var(--line-width-strong) solid transparent;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: var(--weight-strong);
+  font-stretch: var(--stretch-label);
+  font-size: var(--text-md);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+  touch-action: manipulation;
+}
+
+.button[data-wide] {
+  width: 100%;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.button[data-variant='primary'] {
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+.button[data-variant='secondary'] {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.button[data-variant='quiet'] {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  background: transparent;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-thickness: var(--line-width);
+  text-underline-offset: 0.2em;
+}
+
+.iconButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: var(--line-width) solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-float);
+  color: var(--color-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.iconButton[aria-pressed='true'] {
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-on-action);
+}
+
+/* Loading: same size, label hidden behind a soft pulsing bar. */
+.button[data-loading] {
+  position: relative;
+  opacity: 1;
+  cursor: progress;
+}
+
+.button[data-loading] > * {
+  opacity: 0; /* not visibility: hidden, which would also hide the name from screen readers */
+}
+
+.button[data-loading]::after {
+  content: '';
+  position: absolute;
+  inset: 35% 30%;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+  opacity: 0.35;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button[data-loading]::after {
+    animation: none;
+  }
+}
+
+.button:focus-visible,
+.iconButton:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.iconButton:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.iconButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

@@ -9,5 +9,220 @@
   "trust": {
     "label": "About this app",
     "text": "Independent student project, not an official LPU service. Directions may be wrong: follow signs on campus and ask staff if unsure."
+  },
+  "ui": {
+    "plate": {
+      "label": "Block {{number}}",
+      "approximate": "Block {{number}}, location approximate"
+    },
+    "certainty": {
+      "verified": "Verified",
+      "approximate": "Approximate"
+    },
+    "search": {
+      "clear": "Clear search",
+      "removeFilter": "Remove filter: {{name}}"
+    },
+    "sheet": {
+      "more": "Show more",
+      "less": "Show less"
+    },
+    "blade": {
+      "minutes": "{{count}} min walk",
+      "min": "min",
+      "unknown": "Time not known",
+      "best": "Shortest"
+    }
+  },
+  "proto": {
+    "title": "Prototype",
+    "sample": "Sample data",
+    "sampleNote": "Made-up campus for trying the app. Not LPU.",
+    "loadingMap": "Loading the campus map",
+    "noMap": "This phone can't draw the 3D map. Search and directions still work.",
+    "search": {
+      "open": "Search blocks, rooms and places",
+      "placeholder": "Block, room or place",
+      "label": "Search blocks, rooms and places",
+      "back": "Close search",
+      "recent": "Recent",
+      "suggested": "Try",
+      "results": "Results",
+      "none": "Nothing found for “{{query}}”. Try a block number like {{block}}.",
+      "didYouMean": "Did you mean",
+      "category": "{{category}} on this campus",
+      "room": "Room {{room}}",
+      "endsMain": "Directions go to the {{building}} main entrance",
+      "endsOther": "Directions go to the nearest {{building}} entrance",
+      "filter": "Showing: {{name}}",
+      "removeFilter": "Remove filter: {{name}}",
+      "noneNoBlocks": "Nothing found for “{{query}}”. This map has no block numbers yet. They're being added."
+    },
+    "chips": {
+      "label": "Show on the map",
+      "blocks": "Blocks",
+      "food": "Food",
+      "hostels": "Hostels",
+      "gates": "Gates",
+      "offices": "Offices",
+      "none": "No {{name}} in this map yet."
+    },
+    "controls": {
+      "pitch3d": "3D buildings",
+      "recentre": "Show where I am"
+    },
+    "category": {
+      "academic": "Academic block",
+      "office": "Offices",
+      "hostel": "Hostel",
+      "library": "Library",
+      "food": "Food",
+      "admissions": "Office",
+      "atm": "ATM",
+      "gate": "Campus gate",
+      "building": "Building",
+      "university": "University"
+    },
+    "place": {
+      "close": "Close",
+      "directions": "Directions",
+      "inBuilding": "In {{building}}, floor {{floor}}",
+      "inBuildingGround": "In {{building}}, ground floor",
+      "waysIn": "Ways in",
+      "pickHint": "Tap a way in to get directions to it.",
+      "noWaysIn": "No entrance visitors can use is known yet.",
+      "room": "Room {{room}} is on floor {{floor}}. Directions end at the entrance.",
+      "endsEntrance": "Directions end at the entrance, not at the room.",
+      "endsPlace": "Directions end here.",
+      "floors": "{{count}} floors",
+      "share": "Share",
+      "report": "Report a problem",
+      "verified": "Checked on the ground on {{date}}.",
+      "unverified": "Not checked on the ground yet. Location may be approximate.",
+      "gateAccess": "Visitors, students and vehicles",
+      "roomTitle": "Room {{room}}",
+      "roomFloor": "Floor {{floor}} · {{building}}",
+      "roomGround": "Ground floor · {{building}}",
+      "roomEnds": "Directions end at the {{building}} entrance. Room {{room}} is on floor {{floor}}.",
+      "unnamed": "Building with no name yet",
+      "noLocation": "Directions need your location (coming in the next version) and a known entrance.",
+      "noRoute": "No walking route is known to this place yet."
+    },
+    "hours": {
+      "openUntil": "Open until {{time}}",
+      "closedOpens": "Closed, opens {{time}}",
+      "closed": "Closed now",
+      "open": "Open now",
+      "unverified": "Hours not checked yet",
+      "unknown": "Hours not known",
+      "always": "Open all day"
+    },
+    "route": {
+      "label": "Route preview",
+      "minutes": "{{count}} min",
+      "distance": "{{metres}} m walk",
+      "endsAt": "Ends at {{building}} {{entrance}}",
+      "endsAtPlace": "Ends at {{place}}",
+      "from": "From your location (sample)",
+      "dashed": "Dashed parts haven't been checked on the ground yet. Follow signs there.",
+      "hoursUnverified": "Opening hours aren't checked yet.",
+      "mayBeClosed": "It may be closed when you get there.",
+      "stepsLater": "Step-by-step directions come in a later version.",
+      "otherWay": "Other ways in",
+      "done": "Done",
+      "failed": {
+        "no_public_entrance": "No entrance visitors may use. Ask at the gate.",
+        "unreachable": "No walkway we know of reaches it.",
+        "closed": "Closed: {{reason}}",
+        "off_campus": "You seem to be outside the campus.",
+        "already_there": "You're already there.",
+        "unknown_start": "We don't know where you are.",
+        "unknown_destination": "We can't find that place."
+      }
+    },
+    "kit": {
+      "moved": "The design kit is now the prototype."
+    },
+    "theme": {
+      "label": "Theme",
+      "auto": "Auto",
+      "light": "Light",
+      "dark": "Dark",
+      "sunlight": "Sunlight"
+    },
+    "toast": {
+      "copied": "Link copied.",
+      "report": "Thanks. In the next version this opens a short form; nothing is sent from this prototype."
+    },
+    "osm": {
+      "tag": "OpenStreetMap data",
+      "note": "Lovely Professional University as mapped in OpenStreetMap. Nothing here has been checked on the ground yet: every block, path and place is approximate. Block numbers, entrances and gates are not in OpenStreetMap yet.",
+      "attribution": "Map data © OpenStreetMap contributors",
+      "source": "From OpenStreetMap ({{id}}).",
+      "loading": "Loading the campus map",
+      "failed": "The campus data could not be loaded. Check your connection and reload."
+    },
+    "labels": {
+      "fromMemory": "Added by an admin from memory. Not checked on the ground yet.",
+      "shapeFromOsm": "Shape from OpenStreetMap ({{id}})."
+    }
+  },
+  "labels": {
+    "title": "Label mode",
+    "notPublic": "Admins only. Labels are saved as approximate, “from memory”, and are never marked verified.",
+    "where": "Saves to this site's database: the test (staging) database on previews. The live site refuses changes until backups are set up.",
+    "progress": "{{labelled}} of {{total}} buildings labelled",
+    "undo": "Undo",
+    "undone": "Undone.",
+    "signOut": "Sign out",
+    "signIn": {
+      "heading": "Sign in to label buildings",
+      "email": "Email",
+      "password": "Password",
+      "submit": "Sign in",
+      "busy": "Signing in…",
+      "help": "For admins only. Accounts are made in Supabase; ask the project owner."
+    },
+    "notAdmin": "This account is signed in but is not an admin, so it cannot add labels.",
+    "tapHint": "Tap a building to label it.",
+    "loading": "Loading the campus and its labels",
+    "form": {
+      "heading": "Label this building",
+      "osm": "OpenStreetMap {{id}}",
+      "blockNo": "Block number",
+      "blockHint": "As painted on the building, e.g. 34 or BH1",
+      "name": "Name",
+      "nameHint": "Optional, e.g. Central Library",
+      "category": "Category",
+      "aliases": "Nicknames",
+      "aliasesHint": "Optional, separated by commas",
+      "save": "Save label",
+      "saving": "Saving…",
+      "saved": "Saved as approximate.",
+      "remove": "Remove label",
+      "removed": "Label removed.",
+      "needOne": "Enter a block number or a name.",
+      "close": "Close"
+    },
+    "entrances": {
+      "heading": "Entrances ({{count}})",
+      "mark": "Mark entrances",
+      "marking": "Tap the building's edge where a door is. Tap “Mark entrances” again to stop.",
+      "saveFirst": "Save the label first, then mark its entrances.",
+      "tooFar": "Tap closer to this building's edge.",
+      "added": "Entrance added.",
+      "remove": "Remove entrance {{n}}",
+      "item": "Entrance {{n}}",
+      "none": "No entrances marked yet."
+    },
+    "category": {
+      "academic": "Academic",
+      "hostel": "Hostel",
+      "food": "Food",
+      "office": "Office",
+      "sports": "Sports",
+      "gate": "Gate",
+      "other": "Other"
+    }
   }
 }

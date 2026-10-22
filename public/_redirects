@@ -4,3 +4,7 @@
 # Must list every pattern in src/app/routes.ts (tests/unit/redirects.test.ts checks this).
 # Never add a catch-all (/*): missing files under /packs, /tiles and /assets must stay real 404s.
 /q/* / 200
+/kit / 200
+/prototype / 200
+/kit/specs / 200
+/admin/label / 200

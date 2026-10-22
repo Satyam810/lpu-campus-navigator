@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     baseURL: deployedUrl ?? `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // WebGL for the map in headless Chrome (software rendering).
+    launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
   },
   // Mobile first: the app is used on phones on campus.
   projects: [{ name: 'mobile-chrome', use: { ...devices['Pixel 7'] } }],

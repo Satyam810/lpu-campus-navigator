@@ -1,0 +1,80 @@
+.row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: 100%;
+  min-height: 4rem;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-bottom: var(--line-solid) var(--color-line);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:active {
+  background: var(--color-surface-muted);
+}
+
+.glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: var(--line-width) solid var(--color-control-border);
+  border-radius: var(--radius-plate);
+  color: var(--color-text);
+}
+
+.glyph[data-certainty='approximate'] {
+  border-style: dashed;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.titleLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+.detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Where directions stop: always visible, so nobody expects to be led to the room door. */
+.ends {
+  display: flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.ends::before {
+  content: '';
+  flex: none;
+  width: 0.75rem;
+  height: 0.1875rem;
+  margin-bottom: 0.2em;
+  border-radius: 1px;
+  background: var(--color-route);
+  box-shadow: 0 0 0 1px var(--color-route-casing);
+}

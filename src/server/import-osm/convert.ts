@@ -37,6 +37,10 @@ export interface OsmBuilding {
   footprint: LngLat[][];
   heightM: number;
   floors?: number;
+  /** False when `name` is a placeholder ("Unnamed building …"): never show it as a real name. */
+  nameFromOsm: boolean;
+  /** False when `heightM` is only a drawing default, not OSM data. */
+  heightFromOsm: boolean;
 }
 export interface OsmNode {
   osmId: string;
@@ -230,6 +234,8 @@ export function convertOsm(osm: OsmData, { boundary }: ConvertOptions): ConvertR
       footprint: [footprint],
       heightM: parseNumber(tags.height) ?? (levels ? levels * METERS_PER_LEVEL : DEFAULT_HEIGHT_M),
       ...(levels !== undefined && { floors: Math.round(levels) }),
+      nameFromOsm: tags.name !== undefined || tags.ref !== undefined,
+      heightFromOsm: parseNumber(tags.height) !== undefined || !!levels,
     });
     for (const n of way.nodes ?? []) buildingWayOfNode.set(n, osmId);
   }

@@ -1,0 +1,76 @@
+.quick {
+  position: absolute;
+  inset: 0;
+  background: var(--color-map-ground);
+}
+
+.quick svg {
+  display: block;
+}
+
+.lawn {
+  fill: var(--color-map-lawn);
+}
+
+.walk {
+  stroke: var(--color-map-pavement);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.building {
+  cursor: pointer;
+}
+
+.wall,
+.roof {
+  fill: var(--color-map-building);
+  stroke: var(--color-map-pavement-edge);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+}
+
+.shade {
+  fill: #000000;
+}
+
+.building[data-selected] .wall,
+.building[data-selected] .roof {
+  fill: var(--color-map-selected);
+}
+
+.label {
+  cursor: pointer;
+}
+
+.label rect {
+  fill: var(--color-surface);
+  stroke: var(--color-plate);
+  stroke-width: 1.5;
+}
+
+.label[data-certainty='approximate'] rect {
+  stroke-dasharray: 3 2;
+}
+
+.label[data-selected] rect {
+  fill: var(--color-plate);
+}
+
+.label text {
+  fill: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-stretch: var(--stretch-plate);
+  font-weight: var(--weight-plate);
+}
+
+.label[data-selected] text {
+  fill: var(--color-on-plate);
+}
+
+.you {
+  fill: var(--color-position);
+  stroke: #ffffff;
+  stroke-width: 3;
+}

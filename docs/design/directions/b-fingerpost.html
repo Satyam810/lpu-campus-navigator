@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Direction B: Fingerpost</title>
+<style>
+  @font-face { font-family: 'Anek'; src: url(./anek.woff2) format('woff2-variations'); font-weight: 100 800; font-stretch: 75% 125%; }
+  :root { --navy: #1b2a4a; --navy-hi: #2a3d63; --navy-lo: #142039; --sarson: #f4c20d; --mist: #b9c4d4; --green: #57c58e; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #c9d0cc; }
+  body { font-family: 'Anek', system-ui, sans-serif; color: #fff; }
+  .screen { position: relative; width: 390px; height: 844px; overflow: hidden; background: #e9ece6; }
+  svg.map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* The top of the screen is a sign: navy, square-shouldered, full width. */
+  .bar { position: absolute; top: 0; left: 0; right: 0; padding: 52px 14px 12px; background: var(--navy);
+    box-shadow: 0 6px 20px -8px rgb(20 32 57 / .6); }
+  .field { height: 50px; border-radius: 10px; background: var(--navy-hi); display: flex; align-items: center; gap: 10px; padding: 0 14px;
+    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .14); }
+  .field span { font-size: 17px; color: var(--mist); font-weight: 460; flex: 1; }
+  .cats { display: flex; gap: 8px; margin-top: 10px; overflow: hidden; }
+  .cat { flex: none; height: 36px; padding: 0 13px; border-radius: 8px; border: 1.5px solid rgb(255 255 255 / .35); display: flex; align-items: center; gap: 7px;
+    font-size: 14.5px; font-weight: 560; }
+
+  .tag { position: absolute; top: 172px; left: 12px; padding: 5px 10px; font-size: 12.5px; font-weight: 620; color: var(--navy);
+    background: #fff; border: 1.5px dashed var(--navy); border-radius: 6px; }
+  .controls { position: absolute; right: 12px; top: 172px; display: grid; gap: 8px; }
+  .controls div { width: 46px; height: 46px; border-radius: 10px; display: grid; place-items: center; background: var(--navy); color: #fff;
+    font-weight: 720; font-size: 13px; font-stretch: 85%; box-shadow: 0 6px 16px -6px rgb(20 32 57 / .7); }
+
+  /* Destination: a tall totem sign standing beside the building. */
+  .totem { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; }
+  .totem .face { background: var(--navy); border-radius: 4px 4px 2px 2px; padding: 6px 10px 7px; text-align: center; box-shadow: 0 8px 16px -6px rgb(20 32 57 / .6); }
+  .totem .face b { display: block; font-size: 34px; font-weight: 760; font-stretch: 75%; line-height: .95; }
+  .totem .face i { display: block; font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--mist); }
+  .totem .post { width: 6px; height: 16px; background: var(--navy-lo); }
+  .label { position: absolute; white-space: nowrap; transform: translate(-50%, -50%); font-size: 14px; font-weight: 740; font-stretch: 78%; color: var(--navy);
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; }
+
+  /* Docked sheet: the whole panel is a sign. */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 388px; background: var(--navy); border-radius: 14px 14px 0 0;
+    padding: 8px 0 0; box-shadow: 0 -12px 30px -12px rgb(20 32 57 / .7); }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: rgb(255 255 255 / .3); margin: 0 auto 10px; }
+  .head { display: flex; align-items: flex-end; gap: 12px; padding: 0 20px 14px; border-bottom: 2px solid rgb(255 255 255 / .12); }
+  .big { font-size: 76px; font-weight: 780; font-stretch: 75%; line-height: .8; letter-spacing: -.01em; }
+  .who { padding-bottom: 4px; }
+  .who b { display: block; font-size: 19px; font-weight: 640; }
+  .who span { font-size: 14.5px; color: var(--mist); }
+  .open { margin-left: auto; padding-bottom: 6px; font-size: 14.5px; font-weight: 600; color: var(--green); text-align: right; line-height: 1.25; }
+
+  /* Fingerpost blades: one per way in, pointing where you walk. */
+  .blades { padding: 14px 14px 0; display: grid; gap: 8px; }
+  .blade { position: relative; display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 16px 0 14px; background: #fff; color: var(--navy);
+    clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); border-radius: 6px 0 0 6px; }
+  .blade .dir { font-size: 17px; font-weight: 660; line-height: 1.1; }
+  .blade .dir small { display: block; font-size: 13px; font-weight: 500; color: #485468; }
+  .blade .min { margin-left: auto; margin-right: 12px; text-align: right; font-weight: 760; font-stretch: 78%; font-size: 30px; line-height: .9; }
+  .blade .min small { display: block; font-size: 11.5px; font-weight: 600; font-stretch: 100%; }
+  .blade.approx { background: transparent; color: #fff; clip-path: none; border: 2px dashed rgb(255 255 255 / .55); border-radius: 6px; }
+  .blade.approx .dir small { color: var(--mist); }
+  .blade .route { flex: none; width: 22px; height: 7px; border-radius: 2px; background: var(--sarson); box-shadow: 0 0 0 1.5px var(--navy); }
+  .note { margin: 12px 20px 0; font-size: 14.5px; color: var(--mist); line-height: 1.4; }
+  .note b { color: #fff; font-weight: 600; }
+  .actions { display: flex; gap: 10px; padding: 14px 14px 0; }
+  .go { flex: 1; height: 54px; border-radius: 10px; background: #fff; color: var(--navy); display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-size: 18px; font-weight: 700; font-stretch: 85%; }
+  .sq { width: 54px; height: 54px; border-radius: 10px; border: 1.5px solid rgb(255 255 255 / .35); display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<div class="screen" id="screen">
+  <svg class="map" id="map"></svg>
+  <div id="overlays"></div>
+
+  <div class="bar">
+    <div class="field">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="square"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.2 15.2 20 20"/></svg>
+      <span>Where on campus?</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="square"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18h2M18 18h2v2"/></svg>
+    </div>
+    <div class="cats">
+      <span class="cat">Blocks</span><span class="cat">Food</span><span class="cat">Hostels</span><span class="cat">Gates</span><span class="cat">Offices</span>
+    </div>
+  </div>
+  <div class="tag">Sample data</div>
+  <div class="controls"><div>2D</div><div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9Z"/></svg></div></div>
+
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="head">
+      <span class="big">34</span>
+      <div class="who"><b>Block 34</b><span>Academic block</span></div>
+      <div class="open">Open<br />until 8 pm</div>
+    </div>
+    <div class="blades">
+      <div class="blade"><span class="route"></span><span class="dir">Main entrance<small>South side, verified</small></span><span class="min">6<small>min walk</small></span></div>
+      <div class="blade approx"><span class="dir">East entrance<small>Approximate, not checked yet</small></span><span class="min">8<small>min walk</small></span></div>
+    </div>
+    <p class="note">Directions end at the door. <b>Room 34&#8209;201</b> is on floor 2.</p>
+    <div class="actions">
+      <div class="go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1b2a4a" stroke-width="2.2"><path d="M12 2.5 21.5 12 12 21.5 2.5 12 12 2.5ZM9 14v-3h5.5M12.5 8.5 15 11l-2.5 2.5"/></svg>Start directions</div>
+      <div class="sq"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5M5 13v8h14v-8"/></svg></div>
+    </div>
+  </div>
+</div>
+<script src="./campus-sketch.js"></script>
+<script>
+  const out = drawCampus(document.getElementById('map'), {
+    ground: '#e9ece6', lawn: '#c6dcb8', trees: '#8fb987', road: '#ffffff', roadEdge: '#cfd5cc', roadWidth: 15, walk: '#7d8a99', walkDash: '',
+    roof: '#f6f7f8', wallLight: '#d9dee6', wallDark: '#aeb7c4', edge: '#9aa6b5', shadow: 'rgb(40 60 40 / .16)',
+    selected: '34', selRoof: '#ffffff', selWallLight: '#e7ebf1', selWallDark: '#c8d0dc', selEdge: '#1b2a4a',
+    route: '#f4c20d', routeCasing: '#1b2a4a', position: '#2b6cb0',
+  }, { pitch: 46, bearing: 14, scale: 1.18, cx: 205, cy: 240, ox: 200, oy: 360 });
+  const ov = document.getElementById('overlays');
+  const [px, py] = out.anchors['34'];
+  ov.insertAdjacentHTML('beforeend', `<div class="totem" style="left:${px}px;top:${py - 4}px"><div class="face"><b>34</b><i>Block</i></div><div class="post"></div></div>`);
+  const blocked = [[0, 0, 390, 220], [300, 160, 390, 280], [0, 160, 110, 205], [0, 430, 390, 844]];
+  for (const id of ['33', '35', '32', '36', '37', '30', '31', 'BH2', '38']) {
+    const [x, y] = out.anchors[id];
+    if (x < 22 || x > 368) continue;
+    if (blocked.some(([a, b, c, d]) => x > a - 16 && x < c + 16 && y > b - 14 && y < d + 14)) continue;
+    ov.insertAdjacentHTML('beforeend', `<span class="label" style="left:${x}px;top:${y}px">Block ${id}</span>`);
+  }
+</script>
+</body>
+</html>

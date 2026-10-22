@@ -3,6 +3,11 @@
  * elevation and motion. Components use these variables only, never raw values.
  * Direction: campus wayfinding signage. Certainty is shown by line style:
  * solid = verified, dashed = approximate.
+ *
+ * Themes: light (default), dark, and sunlight (high contrast for outdoors).
+ * Automatic from the phone's settings, or chosen with <html data-theme="…">.
+ * Each automatic copy must equal its data-theme copy (src/ui/tokens.test.ts),
+ * and every text/UI pair is contrast-checked there.
  */
 :root {
   /* Colour: base palette */
@@ -16,14 +21,27 @@
   /* Colour: roles (light) */
   --color-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-muted: #f3f6f4;
+  --color-surface-muted: #eef2f0;
   --color-text: var(--navy);
-  --color-text-muted: #3e4757;
-  --color-line: #c9d3ce;
+  --color-text-muted: #485468;
+  --color-line: #cfd8d3;
   --color-line-uncertain: #5b6577;
+  --color-control-border: #5b6577;
   --color-map-ground: var(--ground);
+  --color-map-building: #ffffff;
+  --color-map-roof-2: #f2f4f6;
+  --color-map-roof-3: #e9edf1;
+  --color-map-lawn: #d2e2cd;
+  --color-map-tree: #86b282;
+  --color-map-pavement: #ffffff;
+  --color-map-pavement-edge: #cdd6d1;
+  --color-map-shadow: #1b2a4a;
+  --color-map-selected: #2c3f66;
+  --color-map-entrance: #ffffff;
+  --color-map-entrance-ring: #1b2a4a;
   --color-route: var(--sarson);
   --color-route-casing: var(--navy);
+  --color-position: var(--position);
   --color-action: var(--navy);
   --color-on-action: #ffffff;
   --color-plate: var(--navy);
@@ -31,20 +49,26 @@
   --color-verified: var(--verified);
   --color-danger: var(--danger);
   --color-focus: var(--position);
+  --color-scrim: rgb(27 42 74 / 0.32);
 
-  /* Type: Anek Latin (variable width and weight) */
+  /* Type: Anek Latin (variable width 75–125% and weight) */
   --font-sans: 'Anek Latin Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-stretch-label: 80%; /* condensed map labels */
+  --stretch-plate: 75%; /* block numbers: tall and narrow, like painted signs */
+  --stretch-label: 82%; /* map labels and headings */
+  --stretch-body: 100%;
   --text-xs: 0.8125rem; /* 13 */
   --text-sm: 0.875rem; /* 14 */
   --text-md: 1rem; /* 16 body */
   --text-lg: 1.25rem; /* 20 */
   --text-xl: 1.5625rem; /* 25 */
   --text-plate: 2rem; /* 32 block numbers */
-  --leading-tight: 1.15;
+  --text-plate-lg: 3rem; /* 48 place card */
+  --leading-tight: 1.1;
   --leading-body: 1.5;
   --weight-regular: 420;
-  --weight-strong: 620;
+  --weight-medium: 540;
+  --weight-strong: 640;
+  --weight-plate: 720;
 
   /* Spacing (4 px grid) */
   --space-1: 0.25rem;
@@ -53,22 +77,27 @@
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
+  --space-7: 3rem;
 
-  /* Radius: small for plates, larger for sheets */
-  --radius-plate: 6px;
+  /* Radius: tight for plates and badges, softer for controls, round for sheets */
+  --radius-plate: 4px;
   --radius-control: 10px;
   --radius-sheet: 20px;
+  --radius-pill: 999px;
 
   /* Lines */
-  --line-solid: 1.5px solid;
-  --line-dashed: 1.5px dashed;
+  --line-width: 1.5px;
+  --line-width-strong: 2px;
+  --line-solid: var(--line-width) solid;
+  --line-dashed: var(--line-width) dashed;
 
   /* Elevation: only for things floating over the map */
-  --elevation-float: 0 1px 2px rgb(27 42 74 / 0.18), 0 4px 12px rgb(27 42 74 / 0.12);
-  --elevation-sheet: 0 -2px 16px rgb(27 42 74 / 0.16);
+  --elevation-float: 0 1px 2px rgb(27 42 74 / 0.2), 0 6px 16px rgb(27 42 74 / 0.14);
+  --elevation-sheet: 0 -2px 18px rgb(27 42 74 / 0.18);
 
   /* Touch */
   --tap-min: 44px;
+  --control-height: 48px;
 
   /* Motion: at most 250 ms */
   --motion-fast: 120ms;
@@ -76,30 +105,162 @@
   --motion-slow: 250ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
+/* ---------- dark ---------- */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0f1a2e;
-    --color-surface: #16233b;
-    --color-surface-muted: #1d2c47;
-    --color-text: #e8edf2;
-    --color-text-muted: #b6c0cc;
-    --color-line: #34445f;
-    --color-line-uncertain: #9aa6b5;
-    --color-map-ground: #1a2a26;
-    --color-route-casing: #0f1a2e;
-    --color-action: #e8edf2;
-    --color-on-action: #0f1a2e;
-    --color-plate: #e8edf2;
-    --color-on-plate: #0f1a2e;
-    --color-verified: #4fbf87;
+  :root:not([data-theme]) {
+    --color-bg: #0e1729;
+    --color-surface: #15213a;
+    --color-surface-muted: #1c2b48;
+    --color-text: #eaeff4;
+    --color-text-muted: #b4bfcc;
+    --color-line: #2f3f5c;
+    --color-line-uncertain: #97a4b5;
+    --color-control-border: #8b98aa;
+    --color-map-ground: #1a2925;
+    --color-map-building: #2a3a52;
+    --color-map-roof-2: #2e3f58;
+    --color-map-roof-3: #33455f;
+    --color-map-lawn: #1f3529;
+    --color-map-tree: #2f5c40;
+    --color-map-pavement: #33435b;
+    --color-map-pavement-edge: #22304a;
+    --color-map-shadow: #000000;
+    --color-map-selected: #eaeff4;
+    --color-map-entrance: #0e1729;
+    --color-map-entrance-ring: #eaeff4;
+    --color-route-casing: #0e1729;
+    --color-position: #6aa8f0;
+    --color-action: #eaeff4;
+    --color-on-action: #0e1729;
+    --color-plate: #eaeff4;
+    --color-on-plate: #15213a;
+    --color-verified: #57c58e;
     --color-danger: #ff8a80;
     --color-focus: #7fb2ec;
-    --elevation-float: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.4);
-    --elevation-sheet: 0 -2px 16px rgb(0 0 0 / 0.5);
+    --color-scrim: rgb(0 0 0 / 0.5);
+    --elevation-float: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 16px rgb(0 0 0 / 0.4);
+    --elevation-sheet: 0 -2px 18px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
   }
+}
+:root[data-theme='dark'] {
+  --color-bg: #0e1729;
+  --color-surface: #15213a;
+  --color-surface-muted: #1c2b48;
+  --color-text: #eaeff4;
+  --color-text-muted: #b4bfcc;
+  --color-line: #2f3f5c;
+  --color-line-uncertain: #97a4b5;
+  --color-control-border: #8b98aa;
+  --color-map-ground: #1a2925;
+  --color-map-building: #2a3a52;
+  --color-map-roof-2: #2e3f58;
+  --color-map-roof-3: #33455f;
+  --color-map-lawn: #1f3529;
+  --color-map-tree: #2f5c40;
+  --color-map-pavement: #33435b;
+  --color-map-pavement-edge: #22304a;
+  --color-map-shadow: #000000;
+  --color-map-selected: #eaeff4;
+  --color-map-entrance: #0e1729;
+  --color-map-entrance-ring: #eaeff4;
+  --color-route-casing: #0e1729;
+  --color-position: #6aa8f0;
+  --color-action: #eaeff4;
+  --color-on-action: #0e1729;
+  --color-plate: #eaeff4;
+  --color-on-plate: #15213a;
+  --color-verified: #57c58e;
+  --color-danger: #ff8a80;
+  --color-focus: #7fb2ec;
+  --color-scrim: rgb(0 0 0 / 0.5);
+  --elevation-float: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 16px rgb(0 0 0 / 0.4);
+  --elevation-sheet: 0 -2px 18px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+/* ---------- sunlight: high contrast for reading outdoors ---------- */
+/* No grey text, thicker lines, heavier type. Used when the phone asks for more contrast. */
+@media (prefers-contrast: more) {
+  :root:not([data-theme]) {
+    --color-bg: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f1f4f2;
+    --color-text: #0a1430;
+    --color-text-muted: #1b2a4a;
+    --color-line: #5b6577;
+    --color-line-uncertain: #0a1430;
+    --color-control-border: #0a1430;
+    --color-map-ground: #e4eae6;
+    --color-map-building: #ffffff;
+    --color-map-roof-2: #ffffff;
+    --color-map-roof-3: #f4f6f8;
+    --color-map-lawn: #c9dcc3;
+    --color-map-tree: #5e8f5a;
+    --color-map-pavement: #ffffff;
+    --color-map-pavement-edge: #5b6577;
+    --color-map-shadow: #0a1430;
+    --color-map-selected: #0a1430;
+    --color-map-entrance: #ffffff;
+    --color-map-entrance-ring: #0a1430;
+    --color-route-casing: #0a1430;
+    --color-position: #1c4f8a;
+    --color-action: #0a1430;
+    --color-on-action: #ffffff;
+    --color-plate: #0a1430;
+    --color-on-plate: #ffffff;
+    --color-verified: #135a37;
+    --color-danger: #8c1d16;
+    --color-focus: #1c4f8a;
+    --line-width: 2px;
+    --line-width-strong: 3px;
+    --weight-regular: 500;
+    --weight-medium: 620;
+    --weight-strong: 720;
+    --weight-plate: 800;
+    color-scheme: light;
+  }
+}
+:root[data-theme='sunlight'] {
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f1f4f2;
+  --color-text: #0a1430;
+  --color-text-muted: #1b2a4a;
+  --color-line: #5b6577;
+  --color-line-uncertain: #0a1430;
+  --color-control-border: #0a1430;
+  --color-map-ground: #e4eae6;
+  --color-map-building: #ffffff;
+  --color-map-roof-2: #ffffff;
+  --color-map-roof-3: #f4f6f8;
+  --color-map-lawn: #c9dcc3;
+  --color-map-tree: #5e8f5a;
+  --color-map-pavement: #ffffff;
+  --color-map-pavement-edge: #5b6577;
+  --color-map-shadow: #0a1430;
+  --color-map-selected: #0a1430;
+  --color-map-entrance: #ffffff;
+  --color-map-entrance-ring: #0a1430;
+  --color-route-casing: #0a1430;
+  --color-position: #1c4f8a;
+  --color-action: #0a1430;
+  --color-on-action: #ffffff;
+  --color-plate: #0a1430;
+  --color-on-plate: #ffffff;
+  --color-verified: #135a37;
+  --color-danger: #8c1d16;
+  --color-focus: #1c4f8a;
+  --line-width: 2px;
+  --line-width-strong: 3px;
+  --weight-regular: 500;
+  --weight-medium: 620;
+  --weight-strong: 720;
+  --weight-plate: 800;
+  color-scheme: light;
 }
 
 @media (prefers-reduced-motion: reduce) {

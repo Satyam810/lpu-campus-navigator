@@ -1,0 +1,92 @@
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  border: var(--line-width-strong) solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  box-shadow: var(--elevation-float);
+  color: var(--color-text);
+}
+
+.field:focus-within {
+  border-color: var(--color-focus);
+  outline: var(--line-width) solid var(--color-focus);
+}
+
+/* Visually hidden: the box has a visible hint, screen readers get the full label. */
+.label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  color: var(--color-text-muted);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 var(--space-2) 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.0625rem; /* 17: stops iOS zooming in, reads well outdoors */
+  font-weight: var(--weight-medium);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+  opacity: 1;
+}
+
+.input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin-right: var(--space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Active filter chip, inside the field before the text. */
+.filter {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+  align-items: center;
+  min-height: var(--tap-min);
+  margin-right: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-action);
+  color: var(--color-on-action);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}

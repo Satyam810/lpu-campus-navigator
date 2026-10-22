@@ -1,0 +1,86 @@
+/* The area the sheet sits in (usually the whole screen over the map). */
+.host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
+ * Floats inset from the screen edges at peek and half (like iOS); docks to the
+ * edges at full height. Position is set by script (translate3d), so only
+ * transform changes while dragging: no layout work per frame.
+ */
+.sheet {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  border-radius: 28px;
+  background: var(--color-surface);
+  box-shadow: var(--elevation-sheet);
+  color: var(--color-text);
+  pointer-events: auto;
+  touch-action: none;
+  will-change: transform;
+  transition:
+    left var(--motion-base) var(--ease-out),
+    right var(--motion-base) var(--ease-out),
+    bottom var(--motion-base) var(--ease-out),
+    border-radius var(--motion-base) var(--ease-out);
+}
+
+.sheet[data-docked] {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+}
+
+.grab {
+  flex: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.sheet[data-dragging] .grab {
+  cursor: grabbing;
+}
+
+/* The whole top strip is the handle's touch target. */
+.handle {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: transparent;
+  cursor: inherit;
+  touch-action: none;
+}
+
+.grip {
+  width: 2.5rem;
+  height: 0.3125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-uncertain);
+  opacity: 0.7;
+}
+
+.header {
+  margin-top: calc(-1 * var(--space-2));
+  padding: 0 var(--space-5) var(--space-3);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--space-5) var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}

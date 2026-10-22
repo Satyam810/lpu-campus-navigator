@@ -24,6 +24,8 @@ describe('convertOsm: buildings', () => {
         category: 'academic',
         floors: 3,
         heightM: 10.5,
+        nameFromOsm: true,
+        heightFromOsm: true,
       }),
     ]);
     const ring = result.buildings[0]!.footprint[0]!;
@@ -37,6 +39,17 @@ describe('convertOsm: buildings', () => {
     const b = convertOsm(noLevels, { boundary: BOUNDARY }).buildings[0]!;
     expect(b.floors).toBeUndefined();
     expect(b.heightM).toBe(7);
+    expect(b.heightFromOsm).toBe(false); // a drawing height, not data
+  });
+
+  it('marks a placeholder name as not from OSM (never shown as a real name)', () => {
+    const noName = structuredClone(osm);
+    const way = noName.elements.find((e) => e.type === 'way' && e.id === 104)!;
+    delete way.tags!.name;
+    delete way.tags!.ref;
+    const b = convertOsm(noName, { boundary: BOUNDARY }).buildings[0]!;
+    expect(b.nameFromOsm).toBe(false);
+    expect(b.blockNo).toBeUndefined();
   });
 });
 

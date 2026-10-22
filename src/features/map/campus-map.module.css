@@ -1,0 +1,113 @@
+/* Building labels (HTML markers). The map container sets data-labels="plates|names". */
+.label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.plate {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.375rem;
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  background: var(--color-surface);
+  box-shadow:
+    0 0 0 1.5px var(--color-plate) inset,
+    0 2px 6px rgb(0 0 0 / 0.18);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-stretch: var(--stretch-plate);
+  font-weight: var(--weight-plate);
+  line-height: 1;
+}
+
+.label[data-certainty='approximate'] .plate {
+  box-shadow: none;
+  outline: 1.5px dashed var(--color-plate);
+  outline-offset: -1.5px;
+}
+
+.name {
+  display: none;
+  padding: 0.125rem 0.375rem;
+  border-radius: 4px;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-stretch: var(--stretch-label);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--color-surface),
+    0 0 4px var(--color-surface),
+    0 0 6px var(--color-surface);
+}
+
+[data-labels='names'] .label .plate {
+  display: none;
+}
+
+/* A named building without a block number: nothing at overview zoom, its name close up. */
+[data-labels='plates'] .label[data-name-only]:not([data-selected]) {
+  display: none;
+}
+
+.label[data-name-only] .plate:empty {
+  display: none;
+}
+
+[data-labels='names'] .label .name {
+  display: block;
+}
+
+/* The chosen building: a tall enamel plate on a post, at every zoom. */
+.label[data-selected] .name {
+  display: none !important;
+}
+
+.label[data-selected] .plate {
+  display: inline-grid !important;
+  min-width: 2.75rem;
+  height: 2.5rem;
+  padding: 0 0.55rem;
+  border-radius: 5px;
+  outline: none;
+  background: var(--color-plate);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.28);
+  color: var(--color-on-plate);
+  font-size: 1.625rem;
+}
+
+.label[data-selected] .plate::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: var(--line-width) solid currentColor;
+  border-radius: 3px;
+  opacity: 0.85;
+}
+
+.label[data-selected][data-certainty='approximate'] .plate::after {
+  border-style: dashed;
+}
+
+.label[data-selected]::after {
+  content: '';
+  width: 3px;
+  height: 1.125rem;
+  background: var(--color-plate);
+}
+
+/* Chosen building with a name but no block number: show the name, not an empty plate. */
+.label[data-selected][data-name-only] .plate {
+  display: none !important;
+}
+
+.label[data-selected][data-name-only] .name {
+  display: block !important;
+}

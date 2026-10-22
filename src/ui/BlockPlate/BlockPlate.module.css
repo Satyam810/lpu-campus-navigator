@@ -1,0 +1,63 @@
+.plate {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: var(--plate-size);
+  height: var(--plate-size);
+  padding: 0 var(--plate-pad);
+  border-radius: var(--radius-plate);
+  background: var(--color-plate);
+  color: var(--color-on-plate);
+
+  --plate-size: 2.75rem;
+  --plate-pad: 0.4rem;
+  --plate-text: 1.625rem;
+  --plate-inset: 3px;
+}
+
+/* Painted keyline just inside the edge, as on enamel signs. */
+.plate::after {
+  content: '';
+  position: absolute;
+  inset: var(--plate-inset);
+  border: var(--line-width) solid currentColor;
+  border-radius: calc(var(--radius-plate) - 1px);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.plate[data-certainty='approximate']::after {
+  border-style: dashed;
+}
+
+.plate[data-size='sm'] {
+  --plate-size: 2rem;
+  --plate-pad: 0.3rem;
+  --plate-text: 1.125rem;
+  --plate-inset: 2px;
+}
+
+.plate[data-size='lg'] {
+  --plate-size: 4.5rem;
+  --plate-pad: 0.75rem;
+  --plate-text: var(--text-plate-lg);
+  --plate-inset: 4px;
+}
+
+.number {
+  font-size: var(--plate-text);
+  font-stretch: var(--stretch-plate);
+  font-weight: var(--weight-plate);
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  /* Optical centre: Anek's figures sit slightly high. */
+  transform: translateY(0.04em);
+}
+
+/* Longer codes (e.g. "BH1", "UniMall") narrow further instead of overflowing. */
+.plate[data-digits='3'] .number,
+.plate[data-digits='4'] .number {
+  font-size: calc(var(--plate-text) * 0.86);
+}
