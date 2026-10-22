@@ -44,6 +44,12 @@ export function MapView({
     let cancelled = false;
     void (async () => {
       try {
+        // Let the screen and the quick map paint first: compiling the map library
+        // takes the main thread for a while on slower phones.
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 0))),
+        );
+        if (cancelled) return;
         const mod = await import('../map/campus-map');
         performance.mark('map:code');
         if (cancelled || !box.current) return;

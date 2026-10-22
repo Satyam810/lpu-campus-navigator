@@ -5,7 +5,7 @@
  * loading; then the full map fades in over it. Colours are the design tokens,
  * so it follows the theme.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LngLat } from '../../core/geo/distance';
 import type { CampusPack } from '../../core/pack/schema';
 import { makeProjector, openingCamera, quickBuildings, type Pt } from './quick-map-geometry';
@@ -27,15 +27,33 @@ export function QuickMap({
   onBuildingTap: (id: string) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  // Drawn in the frame after the screen first appears (search is usable first), and
+  // sized from the window: the quick map is full-screen, and reading the element's
+  // size here would force the browser to lay out the whole page before first paint.
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = box.current;
-    if (!el) return;
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
-    measure();
-    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
-    ro?.observe(el);
-    return () => ro?.disconnect();
+    let frame = requestAnimationFrame(() =>
+      setSize({ w: window.innerWidth, h: window.innerHeight }),
+    );
+    const ro =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(([entry]) => {
+            const r = entry?.contentRect;
+            if (!r || r.width === 0) return;
+            setSize((old) =>
+              old && Math.abs(old.w - r.width) < 1 && Math.abs(old.h - r.height) < 1
+                ? old
+                : { w: r.width, h: r.height },
+            );
+          });
+    if (el) ro?.observe(el);
+    return () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      ro?.disconnect();
+    };
   }, []);
 
   const drawing = useMemo(() => {
