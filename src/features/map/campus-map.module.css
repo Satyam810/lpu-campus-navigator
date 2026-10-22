@@ -52,6 +52,15 @@
   display: none;
 }
 
+/* A named building without a block number: nothing at overview zoom, its name close up. */
+[data-labels='plates'] .label[data-name-only]:not([data-selected]) {
+  display: none;
+}
+
+.label[data-name-only] .plate:empty {
+  display: none;
+}
+
 [data-labels='names'] .label .name {
   display: block;
 }
@@ -92,4 +101,13 @@
   width: 3px;
   height: 1.125rem;
   background: var(--color-plate);
+}
+
+/* Chosen building with a name but no block number: show the name, not an empty plate. */
+.label[data-selected][data-name-only] .plate {
+  display: none !important;
+}
+
+.label[data-selected][data-name-only] .name {
+  display: block !important;
 }

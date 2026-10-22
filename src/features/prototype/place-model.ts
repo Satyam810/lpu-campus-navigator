@@ -40,6 +40,8 @@ export interface PlaceModel {
   waysIn: WayIn[];
   bestWayIn?: string;
   verifiedAt?: string;
+  /** Where the record came from, e.g. OpenStreetMap "way/354743583". */
+  source: { dataSource: string; osmId?: string };
   canRoute: boolean;
 }
 
@@ -59,10 +61,11 @@ const hoursField = (hours: HoursStatus | undefined) => (hours ? { hours } : {});
 export function routeTo(
   graph: RoutingGraph,
   target: Target,
-  start: LngLat,
+  start: LngLat | null,
   now: Date,
   entranceId?: string,
 ): RouteResult {
+  if (!start) return { ok: false, reason: 'unknown_start' };
   if (target.type === 'gate') return { ok: false, reason: 'unknown_destination' };
   if (target.type === 'room')
     return routeTo(graph, { type: 'building', id: target.id }, start, now, entranceId);
@@ -81,7 +84,8 @@ export function placeModel(
   pack: CampusPack,
   graph: RoutingGraph,
   target: Target,
-  start: LngLat,
+  /** Null when we do not know where the visitor is: then no minutes and no route. */
+  start: LngLat | null,
   now: Date,
 ): PlaceModel | undefined {
   const hoursFor = (scheduleId: string | undefined, kind: string, id: string) =>
@@ -106,6 +110,10 @@ export function placeModel(
       waysIn: [],
       ...hoursField(hoursFor(gate.scheduleId, 'entrance', gate.id)),
       ...(gate.verifiedAt !== undefined && { verifiedAt: gate.verifiedAt }),
+      source: {
+        dataSource: gate.dataSource,
+        ...(gate.osmId !== undefined && { osmId: gate.osmId }),
+      },
       canRoute: false,
     };
   }
@@ -153,6 +161,10 @@ export function placeModel(
     waysIn,
     ...(best.ok && best.entranceId !== undefined && { bestWayIn: best.entranceId }),
     ...(record.verifiedAt !== undefined && { verifiedAt: record.verifiedAt }),
+    source: {
+      dataSource: record.dataSource,
+      ...(record.osmId !== undefined && { osmId: record.osmId }),
+    },
     canRoute: best.ok,
   };
 }

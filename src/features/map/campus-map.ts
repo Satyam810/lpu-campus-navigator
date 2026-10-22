@@ -16,6 +16,8 @@ import type {
 } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { loadMapLibre } from './maplibre-loader';
+import { openingCamera } from './quick-map-geometry';
+import { isUnnamed } from '../../core/pack/names';
 import type { LngLat } from '../../core/geo/distance';
 import type { CampusPack } from '../../core/pack/schema';
 import type { RouteResult } from '../../core/routing/route';
@@ -66,7 +68,8 @@ export interface CampusMapOptions {
   container: HTMLElement;
   pack: CampusPack;
   lawns: LngLat[][];
-  start: LngLat;
+  /** Where "you" are; null when not known (no dot, no route). */
+  start: LngLat | null;
   /** Called when someone taps a building on the map. */
   onBuildingTap?: (buildingId: string) => void;
   labels: { block: (no: string) => string; name: (buildingId: string) => string };
@@ -163,7 +166,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       entrances: { type: 'geojson', data: empty as never },
       you: {
         type: 'geojson',
-        data: pointsGeoJson([{ point: o.start, properties: {} }]) as never,
+        data: pointsGeoJson(o.start ? [{ point: o.start, properties: {} }] : []) as never,
       },
     },
     layers: [
@@ -314,16 +317,17 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
     ],
   };
 
+  // The campus fitted to the screen (the quick map uses the same view).
+  const opening = openingCamera(o.pack, o.container.clientWidth || window.innerWidth);
   const map = new MlMap({
     container: o.container,
     style,
-    // Campus centre, close enough that blocks read as buildings, not dots.
-    center: [(w + e) / 2, (s + n) / 2 - (n - s) * 0.06],
-    zoom: 16.4,
-    pitch: 50,
-    bearing: -18,
+    center: opening.center,
+    zoom: opening.zoom,
+    pitch: opening.pitch,
+    bearing: opening.bearing,
     maxPitch: 60,
-    minZoom: 15.5,
+    minZoom: opening.zoom - 1.2,
     maxZoom: 19.6,
     maxBounds: [w - 0.004, s - 0.004, e + 0.004, n + 0.004],
     attributionControl: false,
@@ -336,8 +340,11 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
   // ---------- HTML labels ----------
   const labelEls = new Map<string, { marker: MlMarker; el: HTMLElement; height: number }>();
   for (const b of o.pack.buildings) {
+    // No label for a building with neither a block number nor a real name.
+    if (!b.blockNo && isUnnamed(b.name)) continue;
     const el = document.createElement('div');
     el.className = styles.label ?? '';
+    if (!b.blockNo) el.dataset.nameOnly = 'true';
     el.dataset.certainty = b.verificationStatus === 'field_verified' ? 'verified' : 'approximate';
     const plate = document.createElement('span');
     plate.className = styles.plate ?? '';
@@ -474,7 +481,7 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
       return { ...box, top: box.top - lift };
     },
     startScreenBox() {
-      return this.screenBox([o.start]);
+      return this.screenBox([o.start ?? opening.center]);
     },
     resize() {
       map.resize();
@@ -488,8 +495,8 @@ export function createCampusMap(o: CampusMapOptions): CampusMap {
     },
     recentre(bottom) {
       ease({
-        center: o.start,
-        zoom: 17.6,
+        center: o.start ?? opening.center,
+        zoom: o.start ? 17.6 : opening.zoom,
         pitch: 50,
         padding: { top: 90, bottom, left: 0, right: 0 },
       });

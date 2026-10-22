@@ -7,9 +7,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HoursStatus } from '../../core/hours/hours';
-import { buildRoutingGraph } from '../../core/routing/graph';
 import type { RouteResult } from '../../core/routing/route';
-import { createSearchIndex, type SearchResult } from '../../core/search/search';
+import type { SearchResult } from '../../core/search/search';
 import { CertaintyBadge, OpenStatus, type OpenState } from '../../ui/Badge/Badge';
 import { BlockPlate } from '../../ui/BlockPlate/BlockPlate';
 import { BottomSheet, BottomSheetHost, type Snap } from '../../ui/BottomSheet/BottomSheet';
@@ -27,15 +26,10 @@ import { CHIPS, chipTargets, type ChipName } from './chips';
 import { MapView } from './MapView';
 import { placeModel, routeTo, type PlaceModel, type Target } from './place-model';
 import styles from './Prototype.module.css';
-import { SAMPLE_LAWNS, SAMPLE_START, sampleCampus, sampleToLngLat } from './sample-campus';
+import { dataChoice, loadLpuData, sampleData, type CampusData } from './campus-data';
+import { isUnnamed } from '../../core/pack/names';
 
-// Built once: the map must not be recreated on every render.
 performance.mark('proto:module');
-const PACK = sampleCampus();
-const LAWNS = SAMPLE_LAWNS.map((ring) => ring.map(sampleToLngLat));
-const GRAPH = buildRoutingGraph(PACK);
-const INDEX = createSearchIndex(PACK);
-performance.mark('proto:data');
 const SUGGESTED = ['34', '34-201', 'library', 'food'];
 const RECENT_KEY = 'proto.recent';
 
@@ -107,7 +101,44 @@ function useHoursText() {
   };
 }
 
+/**
+ * Picks the campus: the real LPU from OpenStreetMap (default) or the sample
+ * campus (?data=sample). The real one is loaded from our own site and checked.
+ */
 export default function PrototypePage() {
+  const { t } = useTranslation();
+  const choice = dataChoice(window.location.search);
+  const [data, setData] = useState<CampusData | null>(() =>
+    choice === 'sample' ? sampleData() : null,
+  );
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (choice === 'sample') return;
+    let live = true;
+    loadLpuData()
+      .then((d) => {
+        if (!live) return;
+        performance.mark('proto:data');
+        setData(d);
+      })
+      .catch(() => live && setFailed(true));
+    return () => {
+      live = false;
+    };
+  }, [choice]);
+  if (!data)
+    return (
+      <main className={styles.root}>
+        <p role="status" className={styles.placeholderText}>
+          {failed ? t('proto.osm.failed') : t('proto.osm.loading')}
+        </p>
+      </main>
+    );
+  return <PrototypeScreen data={data} />;
+}
+
+function PrototypeScreen({ data }: { data: CampusData }) {
+  const { pack: PACK, lawns: LAWNS, graph: GRAPH, index: INDEX, start: START } = data;
   const { t } = useTranslation();
   const hoursText = useHoursText();
   const [theme, setThemeState] = useState<ThemeChoice>(initialTheme);
@@ -153,8 +184,8 @@ export default function PrototypePage() {
   }, [map]);
 
   const place: PlaceModel | undefined = useMemo(
-    () => (target ? placeModel(PACK, GRAPH, target, SAMPLE_START, now) : undefined),
-    [target, now],
+    () => (target ? placeModel(PACK, GRAPH, target, START, now) : undefined),
+    [PACK, GRAPH, START, target, now],
   );
 
   // ---------- map follows the screen ----------
@@ -230,7 +261,7 @@ export default function PrototypePage() {
 
   const startRoute = (entranceId?: string) => {
     if (!place) return;
-    const r = routeTo(GRAPH, place.target, SAMPLE_START, now, entranceId);
+    const r = routeTo(GRAPH, place.target, START, now, entranceId);
     if (!r.ok) {
       setRouteFailure(r.reason);
       setRoute(null);
@@ -249,11 +280,20 @@ export default function PrototypePage() {
   };
 
   // ---------- search ----------
-  const response = useMemo(
-    () => (query.trim() ? INDEX.search(query, { limit: 8 }) : undefined),
-    [query],
+  // Unnamed buildings are never offered in search: they have no name to find them by.
+  const rawResponse = useMemo(
+    () => (query.trim() ? INDEX.search(query, { limit: 12 }) : undefined),
+    [query, INDEX],
   );
-  const chipResults = useMemo(() => (chip ? chipTargets(PACK, chip) : []), [chip]);
+  const response = useMemo(
+    () =>
+      rawResponse && {
+        ...rawResponse,
+        results: rawResponse.results.filter((r) => !isUnnamed(r.name)).slice(0, 8),
+      },
+    [rawResponse],
+  );
+  const chipResults = useMemo(() => (chip ? chipTargets(PACK, chip) : []), [PACK, chip]);
 
   const endsText = (r: SearchResult) => {
     const e = r.endsAt;
@@ -298,7 +338,11 @@ export default function PrototypePage() {
 
   /** Card title and subline: "Room 34-201" / "Floor 2 · Block 34" for rooms. */
   const cardTitle = (p: PlaceModel) =>
-    p.room ? t('proto.place.roomTitle', { room: p.room.label }) : p.title;
+    p.room
+      ? t('proto.place.roomTitle', { room: p.room.label })
+      : isUnnamed(p.title)
+        ? t('proto.place.unnamed')
+        : p.title;
   const cardSub = (p: PlaceModel) => {
     if (p.room && p.buildingName)
       return p.room.floor
@@ -331,7 +375,7 @@ export default function PrototypePage() {
       <MapView
         pack={PACK}
         lawns={LAWNS}
-        start={SAMPLE_START}
+        start={START}
         onReady={setMap}
         selectedId={place?.buildingId ?? null}
         onBuildingTap={(id) => {
@@ -377,8 +421,10 @@ export default function PrototypePage() {
           onClick={() => setInfoOpen(!infoOpen)}
         >
           <Icon name="info" size={16} />
-          {t('proto.sample')}
+          {data.kind === 'osm' ? t('proto.osm.tag') : t('proto.sample')}
         </button>
+        {/* OpenStreetMap data must be credited on the map (ODbL); here the sheet never covers it. */}
+        {data.kind === 'osm' && <p className={styles.attribution}>{t('proto.osm.attribution')}</p>}
         <div className={styles.controls}>
           <IconButton
             icon="cube"
@@ -399,8 +445,13 @@ export default function PrototypePage() {
         </div>
       </div>
       {infoOpen && (
-        <div className={styles.info} role="dialog" aria-label={t('proto.sample')}>
-          <p>{t('proto.sampleNote')}</p>
+        <div
+          className={styles.info}
+          role="dialog"
+          aria-label={data.kind === 'osm' ? t('proto.osm.tag') : t('proto.sample')}
+        >
+          <p>{data.kind === 'osm' ? t('proto.osm.note') : t('proto.sampleNote')}</p>
+          {data.kind === 'osm' && <p>{t('proto.osm.attribution')}</p>}
           <SegmentedControl
             label={t('proto.theme.label')}
             value={theme}
@@ -488,6 +539,11 @@ export default function PrototypePage() {
                 className={styles.results}
                 aria-label={t('proto.search.filter', { name: t(`proto.chips.${chip}`) })}
               >
+                {chipResults.length === 0 && (
+                  <li className={styles.none}>
+                    <p>{t('proto.chips.none', { name: t(`proto.chips.${chip}`).toLowerCase() })}</p>
+                  </li>
+                )}
                 {chipResults.map((r) => (
                   <li key={r.key}>
                     <ResultRow
@@ -625,7 +681,11 @@ export default function PrototypePage() {
                     </Button>
                   ) : place.category === 'gate' ? (
                     <p className={styles.placeNote}>{t('proto.place.gateAccess')}</p>
-                  ) : null}
+                  ) : (
+                    <p className={styles.placeNote}>
+                      {!START ? t('proto.place.noLocation') : t('proto.place.noRoute')}
+                    </p>
+                  )}
                 </div>
               )
             }
@@ -698,7 +758,7 @@ export default function PrototypePage() {
                       floor: place.room.floor,
                     })}
                   </p>
-                ) : place.buildingId ? (
+                ) : place.buildingId && place.waysIn.length > 0 ? (
                   <p className={styles.ends}>
                     <span className={styles.routeTick} aria-hidden="true" />
                     {t('proto.place.endsEntrance')}
@@ -723,6 +783,9 @@ export default function PrototypePage() {
                             date: dateFmt.format(new Date(place.verifiedAt)),
                           })
                         : t('proto.place.unverified')}
+                      {place.source.dataSource === 'osm' && (
+                        <> {t('proto.osm.source', { id: place.source.osmId ?? '' })}</>
+                      )}
                     </dd>
                   </div>
                 </dl>

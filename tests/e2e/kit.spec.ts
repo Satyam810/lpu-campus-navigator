@@ -27,5 +27,5 @@ for (const theme of ['light', 'dark', 'sunlight'] as const) {
 test('/kit now opens the clickable prototype', async ({ page }) => {
   await page.goto('/kit');
   await expect(page).toHaveURL(/\/prototype$/);
-  await expect(page.getByRole('button', { name: /Sample data/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /OpenStreetMap data/ })).toBeVisible();
 });

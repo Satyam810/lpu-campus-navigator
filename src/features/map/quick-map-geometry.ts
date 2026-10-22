@@ -14,12 +14,23 @@ export interface QuickCamera {
   bearing: number;
 }
 
-/** The full map's opening view (campus-map.ts uses the same numbers). */
-export function openingCamera(pack: CampusPack): QuickCamera {
+/**
+ * The full map's opening view (campus-map.ts uses the same function): the
+ * campus fitted to the screen width, tilted. The campus may be a little wider
+ * than the screen; the tilt shows the far side smaller anyway.
+ */
+export function openingCamera(pack: CampusPack, screenWidth = 412): QuickCamera {
   const [w, s, e, n] = pack.campus.bounds;
+  const lat = (s + n) / 2;
+  const widthM = (e - w) * 111_320 * Math.cos((lat * Math.PI) / 180);
+  const heightM = (n - s) * 110_540;
+  const extentM = Math.max(widthM, heightM * 0.8, 50);
+  // Pixels per metre at zoom z: 512 * 2^z / (earth circumference * cos(lat)).
+  const pxPerM = (1.25 * screenWidth) / extentM;
+  const zoom = Math.log2((pxPerM * 40_075_016 * Math.cos((lat * Math.PI) / 180)) / 512);
   return {
     center: [(w + e) / 2, (s + n) / 2 - (n - s) * 0.06],
-    zoom: 16.4,
+    zoom: Math.min(18, Math.max(13, zoom)),
     pitch: 50,
     bearing: -18,
   };

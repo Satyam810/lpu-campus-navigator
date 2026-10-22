@@ -63,7 +63,8 @@
       "food": "Food",
       "hostels": "Hostels",
       "gates": "Gates",
-      "offices": "Offices"
+      "offices": "Offices",
+      "none": "No {{name}} in this map yet."
     },
     "controls": {
       "pitch3d": "3D buildings",
@@ -77,7 +78,9 @@
       "food": "Food",
       "admissions": "Office",
       "atm": "ATM",
-      "gate": "Campus gate"
+      "gate": "Campus gate",
+      "building": "Building",
+      "university": "University"
     },
     "place": {
       "close": "Close",
@@ -99,7 +102,10 @@
       "roomTitle": "Room {{room}}",
       "roomFloor": "Floor {{floor}} · {{building}}",
       "roomGround": "Ground floor · {{building}}",
-      "roomEnds": "Directions end at the {{building}} entrance. Room {{room}} is on floor {{floor}}."
+      "roomEnds": "Directions end at the {{building}} entrance. Room {{room}} is on floor {{floor}}.",
+      "unnamed": "Building with no name yet",
+      "noLocation": "Directions need your location (coming in the next version) and a known entrance.",
+      "noRoute": "No walking route is known to this place yet."
     },
     "hours": {
       "openUntil": "Open until {{time}}",
@@ -146,6 +152,14 @@
     "toast": {
       "copied": "Link copied.",
       "report": "Thanks. In the next version this opens a short form; nothing is sent from this prototype."
+    },
+    "osm": {
+      "tag": "OpenStreetMap data",
+      "note": "Lovely Professional University as mapped in OpenStreetMap. Nothing here has been checked on the ground yet: every block, path and place is approximate. Block numbers, entrances and gates are not in OpenStreetMap yet.",
+      "attribution": "Map data © OpenStreetMap contributors",
+      "source": "From OpenStreetMap ({{id}}).",
+      "loading": "Loading the campus map",
+      "failed": "The campus data could not be loaded. Check your connection and reload."
     }
   }
 }

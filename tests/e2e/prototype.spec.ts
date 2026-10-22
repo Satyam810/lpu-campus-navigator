@@ -18,7 +18,10 @@ const camera = (page: Page) =>
   );
 
 async function openPrototype(page: Page, query = '') {
-  await page.goto(`/prototype${query}`);
+  // These tests use the made-up sample campus (?data=sample); the real LPU map has its own tests.
+  const params = new URLSearchParams(query.replace(/^\?/, ''));
+  params.set('data', 'sample');
+  await page.goto(`/prototype?${params}`);
   await expect(page.getByRole('button', { name: /Sample data/ })).toBeVisible();
   await page.waitForFunction(
     () => !!(window as unknown as { __campusMap?: unknown }).__campusMap,
@@ -451,7 +454,7 @@ test.describe('prototype: quick map', () => {
     page,
   }) => {
     await page.route('**/assets/vendor/maplibre-*/**', (r) => r.abort());
-    await page.goto('/prototype');
+    await page.goto('/prototype?data=sample');
     const quick = page.locator('[data-ready]');
     await expect(quick).toBeVisible();
     await expect(page.getByRole('status')).toBeVisible(); // says the 3D map is not there (yet)
@@ -519,5 +522,67 @@ test.describe('prototype: smoothness under 4× CPU throttling', () => {
       `sheet drag @4x CPU: frames=${frames.length} p50=${p50.toFixed(1)}ms p95=${p95.toFixed(1)}ms`,
     );
     expect(p50).toBeLessThan(20); // ~60 fps median (16.7 ms), allowing timer jitter
+  });
+});
+
+test.describe('prototype: the real LPU campus (OpenStreetMap)', () => {
+  test.describe.configure({ mode: 'default', timeout: 60_000 });
+
+  test('shows LPU from OpenStreetMap, credited, everything approximate, nothing invented', async ({
+    page,
+  }) => {
+    await page.goto('/prototype');
+    await expect(page.getByRole('button', { name: /OpenStreetMap data/ })).toBeVisible();
+    await expect(page.getByText('Map data © OpenStreetMap contributors')).toBeVisible();
+    await page.waitForFunction(
+      () => !!(window as unknown as { __campusMap?: unknown }).__campusMap,
+      null,
+      {
+        timeout: 30_000,
+      },
+    );
+
+    // A building OSM has a name for: approximate, sourced, no directions (no entrances, no location).
+    await searchFor(page, 'Lovely Institute of Technology');
+    await page
+      .getByRole('button', { name: /Lovely Institute of Technology/ })
+      .first()
+      .click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Lovely Institute of Technology' }),
+    ).toBeVisible();
+    await expect(sheet(page).getByText('Approximate').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Directions' })).toHaveCount(0);
+    await expect(sheet(page)).toContainText('No entrance visitors can use is known yet.');
+    await page.getByRole('button', { name: 'Show less' }).press('ArrowUp');
+    await expect(sheet(page)).toContainText(/From OpenStreetMap \(way\/\d+\)/);
+  });
+
+  test('no invented blocks: the Blocks list says there are none, unnamed buildings are not searchable', async ({
+    page,
+  }) => {
+    await page.goto('/prototype');
+    await page.getByRole('button', { name: 'Blocks' }).click();
+    await expect(page.getByText('No blocks in this map yet.')).toBeVisible();
+    await page.getByRole('searchbox').fill('Unnamed');
+    await expect(page.getByRole('button', { name: /Unnamed building/ })).toHaveCount(0);
+  });
+
+  test('every request stays on our own origin', async ({ page, baseURL }) => {
+    const own = new URL(baseURL ?? 'http://localhost').origin;
+    const foreign: string[] = [];
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (!['blob:', 'data:'].includes(u.protocol) && u.origin !== own) foreign.push(r.url());
+    });
+    await page.goto('/prototype');
+    await page.waitForFunction(
+      () => !!(window as unknown as { __campusMap?: unknown }).__campusMap,
+      null,
+      {
+        timeout: 30_000,
+      },
+    );
+    expect(foreign).toEqual([]);
   });
 });

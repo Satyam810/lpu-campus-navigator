@@ -9,3 +9,6 @@ data/lpu/boundary.geojson
 
 # Static design mocks (hand-tuned HTML)
 docs/design/directions/
+
+# Generated campus data (npm run osm:pack)
+public/data/*.pack.json

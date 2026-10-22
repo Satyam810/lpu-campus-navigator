@@ -16,7 +16,7 @@ const browser = await chromium.launch({
 
 async function openPage(
   theme: 'light' | 'dark' | 'sunlight',
-  opts: { blockFullMap?: boolean } = {},
+  opts: { blockFullMap?: boolean; data?: 'lpu' | 'sample' } = {},
 ) {
   const context = await browser.newContext({
     ...devices['Pixel 7'],
@@ -25,7 +25,7 @@ async function openPage(
   });
   const page = await context.newPage();
   if (opts.blockFullMap) await page.route('**/assets/vendor/maplibre-*/**', (r) => r.abort());
-  await page.goto(`${base}/prototype?theme=${theme}`);
+  await page.goto(`${base}/prototype?theme=${theme}${opts.data === 'lpu' ? '' : '&data=sample'}`);
   if (opts.blockFullMap) {
     await page.locator('[data-ready]').waitFor();
     await page.waitForTimeout(500);
@@ -92,5 +92,35 @@ const shot = async (page: Page, name: string) => {
   const full = await openPage('light');
   await shot(full.page, 'full-map-opening');
   await full.context.close();
+}
+// ---------- the real LPU campus (OpenStreetMap) ----------
+for (const theme of ['light', 'dark'] as const) {
+  const { page, context } = await openPage(theme, { data: 'lpu' });
+  await shot(page, `lpu-home-${theme}`);
+  await context.close();
+}
+{
+  const { page, context } = await openPage('light', { data: 'lpu' });
+  await searchAndOpen(page, 'Lovely Institute of Technology', /Lovely Institute of Technology/);
+  await shot(page, 'lpu-building');
+  await context.close();
+}
+{
+  // Closer: the middle of campus at street level.
+  const { page, context } = await openPage('light', { data: 'lpu' });
+  const box = page.viewportSize();
+  if (box) {
+    for (let i = 0; i < 2; i++) await page.mouse.dblclick(box.width / 2, box.height * 0.55);
+  }
+  await page.waitForTimeout(1500);
+  await shot(page, 'lpu-closer');
+  await context.close();
+}
+{
+  const { page, context } = await openPage('light', { data: 'lpu' });
+  await page.getByRole('button', { name: 'Blocks' }).click();
+  await page.waitForTimeout(300);
+  await shot(page, 'lpu-blocks');
+  await context.close();
 }
 await browser.close();

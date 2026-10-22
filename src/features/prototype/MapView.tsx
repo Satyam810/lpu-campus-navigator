@@ -23,7 +23,7 @@ export function MapView({
 }: {
   pack: CampusPack;
   lawns: LngLat[][];
-  start: LngLat;
+  start: LngLat | null;
   onReady: (map: CampusMap | null) => void;
   onBuildingTap: (id: string) => void;
   selectedId: string | null;

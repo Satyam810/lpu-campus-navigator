@@ -3,7 +3,23 @@ import { sampleCampus } from '../prototype/sample-campus';
 import { makeProjector, openingCamera, quickBuildings } from './quick-map-geometry';
 
 const pack = sampleCampus();
-const cam = openingCamera(pack);
+const cam = openingCamera(pack, 400);
+
+describe('opening camera', () => {
+  it('fits the campus to the screen: the sample campus opens as before (zoom ≈ 16.4)', () => {
+    expect(openingCamera(pack, 412).zoom).toBeCloseTo(16.4, 1);
+  });
+
+  it('a campus three times as wide opens about 1.6 zoom levels further out', () => {
+    const big = structuredClone(pack);
+    const [w, s, e, n] = big.campus.bounds;
+    big.campus.bounds = [w, s, w + (e - w) * 3, s + (n - s) * 3];
+    expect(openingCamera(pack, 412).zoom - openingCamera(big, 412).zoom).toBeCloseTo(
+      Math.log2(3),
+      1,
+    );
+  });
+});
 
 describe('quick map geometry', () => {
   it('puts the camera centre in the middle of the screen', () => {

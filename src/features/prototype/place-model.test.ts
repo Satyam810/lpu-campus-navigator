@@ -55,6 +55,13 @@ describe('place model', () => {
     expect(m.room).toBeUndefined();
   });
 
+  it('without a start point (no location yet): ways in listed, no walking minutes, no route', () => {
+    const m = placeModel(pack, graph, { type: 'building', id: 'b-34' }, null, monday10)!;
+    expect(m.waysIn.map((w) => w.id)).toEqual(['en-34-main', 'en-34-east']);
+    expect(m.waysIn.every((w) => w.minutes === undefined)).toBe(true);
+    expect(m.canRoute).toBe(false);
+  });
+
   it('gates are shown but not routed to', () => {
     const m = placeModel(pack, graph, { type: 'gate', id: 'en-gate-1' }, SAMPLE_START, monday10)!;
     expect(m).toMatchObject({ title: 'Sample Gate 1', canRoute: false, waysIn: [] });

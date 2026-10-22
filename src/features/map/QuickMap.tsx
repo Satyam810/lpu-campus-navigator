@@ -22,7 +22,7 @@ export function QuickMap({
 }: {
   pack: CampusPack;
   lawns: LngLat[][];
-  start: LngLat;
+  start: LngLat | null;
   selectedId: string | null;
   onBuildingTap: (id: string) => void;
 }) {
@@ -58,7 +58,7 @@ export function QuickMap({
 
   const drawing = useMemo(() => {
     if (!size || size.w === 0) return null;
-    const cam = openingCamera(pack);
+    const cam = openingCamera(pack, size.w);
     const project = makeProjector(cam, size.w, size.h);
     const flat = (p: LngLat) => {
       const q = project(p);
@@ -73,7 +73,7 @@ export function QuickMap({
         return a && b ? [{ id: e.id, a: flat(a), b: flat(b) }] : [];
       }),
       buildings: quickBuildings(pack, cam, size.w, size.h),
-      you: flat(start),
+      you: start ? flat(start) : null,
     };
   }, [pack, lawns, start, size]);
 
@@ -123,22 +123,26 @@ export function QuickMap({
               <polygon points={pts(b.roof)} className={styles.roof} />
             </g>
           ))}
-          {drawing.buildings.map((b) => (
-            <g
-              key={`l-${b.id}`}
-              transform={`translate(${b.label[0].toFixed(1)} ${(b.label[1] - 14).toFixed(1)})`}
-              className={styles.label}
-              data-certainty={b.certainty}
-              data-selected={b.id === selectedId || undefined}
-              onClick={() => onBuildingTap(b.id)}
-            >
-              <rect x={-14} y={-11} width={28} height={22} rx={3} />
-              <text textAnchor="middle" dominantBaseline="central">
-                {b.blockNo}
-              </text>
-            </g>
-          ))}
-          <circle cx={drawing.you[0]} cy={drawing.you[1]} r={8} className={styles.you} />
+          {drawing.buildings
+            .filter((b) => b.blockNo)
+            .map((b) => (
+              <g
+                key={`l-${b.id}`}
+                transform={`translate(${b.label[0].toFixed(1)} ${(b.label[1] - 14).toFixed(1)})`}
+                className={styles.label}
+                data-certainty={b.certainty}
+                data-selected={b.id === selectedId || undefined}
+                onClick={() => onBuildingTap(b.id)}
+              >
+                <rect x={-14} y={-11} width={28} height={22} rx={3} />
+                <text textAnchor="middle" dominantBaseline="central">
+                  {b.blockNo}
+                </text>
+              </g>
+            ))}
+          {drawing.you && (
+            <circle cx={drawing.you[0]} cy={drawing.you[1]} r={8} className={styles.you} />
+          )}
         </svg>
       )}
     </div>
